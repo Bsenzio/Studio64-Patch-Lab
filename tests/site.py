@@ -21,10 +21,9 @@ with sync_playwright() as pw:
     p.wait_for_function("document.querySelectorAll('#sim canvas').length==6")
     p.screenshot(path='../desktop.png')
     if 'preview' in sys.argv:sys.exit()
-    import io,hashlib
+    import io
     from PIL import Image
     import numpy as np
-    from urllib.parse import urljoin
     docs=Path('docs')
     def ready():
         p.wait_for_function("!document.querySelector('#run').textContent.includes('Cancel')",timeout=90000)
@@ -40,7 +39,13 @@ with sync_playwright() as pw:
     ready();check_pixels(['nlm','adaptive'])
     print('Published textures and absolute differences match')
     def snap(name):
-        return p.locator('#'+name+' canvas').screenshot()
+        data=p.locator('#'+name+' canvas').screenshot()
+        return np.asarray(Image.open(io.BytesIO(data)),dtype=np.int16)
+    def same(a,b):
+        # Chrome's compositor can dither identical frames by one 8-bit level.
+        return np.max(np.abs(a-b))<=1
+    def changed(a,b):
+        return np.mean(np.abs(a-b))>0.5
     def drag(button='left'):
         r=p.locator('#low canvas').bounding_box()
         x,y=r['x']+.5*r['width'],r['y']+.5*r['height']
@@ -48,17 +53,19 @@ with sync_playwright() as pw:
     x,y=snap('low'),snap('adaptive')
     drag()
     a,b=snap('low'),snap('adaptive')
-    assert x!=a and y!=b
+    assert changed(x,a) and changed(y,b)
     p.mouse.wheel(0,-100);p.wait_for_timeout(450)
-    assert a!=snap('low')
+    assert changed(a,snap('low'))
     p.click('#sync');before=snap('adaptive');start=snap('low');drag('right')
-    assert before==snap('adaptive') and start!=snap('low')
+    assert same(before,snap('adaptive')) and changed(start,snap('low'))
     p.click('#sync');p.click('#reset')
-    assert x==snap('low')
+    assert same(x,snap('low'))
+    textured_high=snap('high')
     for mode in ['Wireframe','Geometry','GLB materials','Textured']:
         p.select_option('#mode',label=mode)
-        if mode!='Textured':assert snap('low')!=x
-    p.select_option('#filter',label='Nearest');assert snap('low')!=x
+        if mode=='GLB materials':assert changed(snap('high'),textured_high)
+        elif mode!='Textured':assert changed(snap('low'),x)
+    p.select_option('#filter',label='Nearest');assert changed(snap('low'),x)
     print('Camera sync, rotate, zoom, independent pan, reset, modes and filtering passed')
     for tab in p.locator('#tabs button').all():
         tab.click()
