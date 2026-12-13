@@ -14,6 +14,28 @@ Each object has one 224-triangle mesh, three 64 × 64 RGB8 base colors and eight
 | [Electrician](docs/electrician/assets/metrics/results.json) | 4,699 | 3,802 → 279 | 30.699 | 30.515 | 30.614 | −0.000846 |
 | [Sunscreen](docs/sunscreen/assets/metrics/results.json) | 890,278 | 466,523 → 287 | 20.511 | 20.498 | 20.505 | −0.000014 |
 
+## Fixed-window study
+
+[Open the 21 × 21 study](https://bsenzio.github.io/Studio64-Patch-Lab/#patches) · [Means](docs/paper/window21-means.csv) · [Per-view results](docs/paper/window21-views.csv)
+
+The first study above used 11 × 11 searches. The second study varies patch width with a 21 × 21 search, h = 18 and the same geometry and input texels. For conventional NLM, 3 × 3 gave the highest average PSNR on the shell and electrician, and 9 × 9 led on the sunscreen. The unfiltered control scored higher on mean PSNR and SSIM and lower on foreground MAE for all three models. The edge metric favored filtering. See pages 7 and 8 of the paper for the controls and limits.
+
+The study panel compares matched views, nearest-neighbor texture previews and amplified differences. Each row can send its exact parameters to the browser worker. Select “Fixed + geometry” to isolate geometric weighting from changes in support.
+
+To rebuild from the checked-in 64² fields after installation, run these commands at the repository root. The two sweep scripts cover all three cases regardless of STUDIO64_CASE. The browser check expects the server described below.
+
+```sh
+node scripts/sweep.mjs
+python scripts/sweep.py
+python scripts/site.py
+python scripts/paper.py
+python tests/sweep_check.py
+node tests/validate.mjs
+python tests/study_browser.py http://127.0.0.1:8364/
+```
+
+The scripts write intermediate RGBA files locally. Timings depend on CPU load. Original controls are checked against the saved renders before accepting a new sweep. Review the paper prose if the measurements change.
+
 ## Run locally
 
 The published files are self-contained. With Python installed, run `python -m http.server 8364 --bind 127.0.0.1 --directory docs` here and open http://127.0.0.1:8364/. Use a WebGL 2 browser. The site loads real GLBs, and image uploads stay in the browser. The default simulator uses the same code and inputs as the offline experiment. No client-side filtering is required for the models. Pages publishes main from /docs.

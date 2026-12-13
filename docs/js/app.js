@@ -95,20 +95,27 @@ function run(){
 }
 $('run').onclick=()=>{if(worker){stop();$('status').textContent='Cancelled'}else if(source)run()};
 let loadId=0;
-async function use(file){
+async function use(file,choice=0){
   const id=++loadId;stop();
   const img=new Image();const url=file?URL.createObjectURL(file):'assets/textures/bake.png';
   img.src=url;
   try{
     await img.decode();if(id!==loadId)return;
     source=img;custom=!!file;
-    $('methodChoice').selectedIndex=custom?1:0;$('methodChoice').disabled=custom;
+    $('methodChoice').selectedIndex=custom?1:choice;$('methodChoice').disabled=custom;
     run();
   }catch(e){$('status').textContent='Cannot read this image. Try a PNG or JPEG.'}
   finally{if(file)URL.revokeObjectURL(url)}
 }
 $('upload').onchange=e=>{if(e.target.files[0])use(e.target.files[0])};
 $('shell').onclick=()=>{$('upload').value='';use()};use();
+import {study} from './study.js';
+study((patch,choice)=>{
+  $('upload').value=''; $('res').value=64; $('patch').value=patch;
+  $('search').value=21; $('strength').textContent=$('h').value=18;
+  location.hash='simulator';
+  use(null,choice);
+});
 const get=name=>fetch('assets/metrics/'+name+'.json').then(r=>r.json());
 Promise.all(['results','filters','preparation'].map(get)).then(([data,f,b])=>{
   const fmt=n=>n.toLocaleString('en-US');

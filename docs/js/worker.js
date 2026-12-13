@@ -10,8 +10,9 @@ self.onmessage=async ({data:{n,params,pixels,choice,field}})=>{
     }
     const src=samples(n,g,pixels);
     postMessage({label:'Downsample · '+n+'²',img:src});
-    for(const adaptive of (choice===0 ? [false,true] : [choice===2])){
-      const name=adaptive?'Adaptive':'Conventional';
+    params.fixedGuide=choice===3;
+    for(const adaptive of (choice===0 ? [false,true] : [choice>=2])){
+      const name=params.fixedGuide?'Fixed + geometry':adaptive?'Adaptive':'Conventional';
       postMessage({stage:name});
       const t=performance.now();
       const {out}=filter(src,n,g,params,adaptive);

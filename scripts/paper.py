@@ -31,7 +31,7 @@ def page(num,section):
     text(380,36,section,9,'Courier-Bold',teal)
     rect(44,50,507,.7,'#b6c9c9');rect(44,790,507,.7,'#b6c9c9')
     text(44,810,'RetroArcDo   /   Technical note 01     •     December 2026',9,'Helvetica',gray)
-    text(494,810,'0%d   /   06'%num,9,'Courier-Bold',teal)
+    text(494,810,'0%d   /   08'%num,9,'Courier-Bold',teal)
 def strip(y,paths,labels):
     w=(507-9*(len(paths)-1))/len(paths)
     for i,(file,label) in enumerate(zip(paths,labels)):
@@ -50,7 +50,7 @@ title(122,'Reconstruction for Low-Polygon',26)
 title(153,'Texture Remapping',26)
 text(44,178,'Three matched trials with a shell, an electrician and a sunscreen bottle',13,'Helvetica',teal)
 title(215,'Abstract',14)
-para(236,'We compare unfiltered reprojection, conventional Non-Local Means (NLM) and a geometry-guided variant on three models. Each reduction uses 224 triangles and one 64 × 64 texture. Across eight matched views per object, plain reprojection leads each model on mean PSNR, SSIM and foreground error. Geometry guidance recovers some of the loss from conventional NLM. Pages 1 to 4 report the seashell trial. Pages 5 and 6 extend it to two more objects.')
+para(236,'We compare unfiltered reprojection, conventional Non-Local Means (NLM) and a geometry-guided filter at 224 triangles and 64 × 64 texels. Plain reprojection leads on mean PSNR, SSIM and foreground error for all three objects. Pages 1 to 6 report the original 11 × 11 search. Pages 7 and 8 test a 21 × 21 window. Among conventional filters, 3 × 3 patches lead on the shell and electrician, while 9 × 9 patches lead on the sunscreen bottle.')
 strip(318,['figures/high-0','figures/low-0'],['A   Original mesh and base color','B   New mesh and reprojected base color'])
 caption(604,'Figure 1. Front view at identical scale. Thin bands fade and the outline becomes angular. A filter on the new atlas cannot move the silhouette or undo a wrong surface match.')
 title(662,'1   /   Engineering problem',16)
@@ -97,7 +97,7 @@ para(144,f"Mesh preparation took {P['mesh_s']:.2f} s and baking took {P['bake_s'
 para(252,'The original four 2048 × 2048 RGB maps decode to 48 MiB without mipmaps. Each reduced RGB8 texture needs 12 KiB. At 64 × 64 the SDK reports 8 KiB for RGBA16 and 6 KiB for CI8 with palette reservation. CI4 uses the lower 2 KiB for indices and fits with its palette in the 4 KiB TMEM budget [5]. The converted sprites were not used for the image scores.')
 title(344,'7   /   Interpretation and limits',15)
 para(367,'Compared with C, D gains 0.063 dB and 0.00224 SSIM on average. Compared with B, D loses 0.211 dB. Smoothing plausible neighbors can erase real markings. At this resolution the remaining texture contains little redundancy, and the filter never sees the original stripes. The comparison also combines two changes, adaptive support and geometry weights. We cannot attribute the difference to either change alone.')
-para(459,'Each object uses one unwrap and one parameter setting. Closest points can cross thin walls. Normal dispersion is a bend proxy. Full-frame scores include background and geometry error. Emission, normal maps, palette loss, hardware filtering and perceptual LPIPS scores are outside this evaluation. No hardware or emulator test establishes native Fast3D compatibility.')
+para(459,'The first experiment uses one unwrap and one filter setting per object. Closest points can cross thin walls. Normal dispersion is a bend proxy. Full-frame scores include background and geometry error. Emission, normal maps, palette loss, hardware filtering and perceptual LPIPS scores are outside this evaluation. No hardware or emulator test establishes native Fast3D compatibility.')
 title(543,'8   /   Next experiment',15)
 para(566,'Test additional models and camera elevations. Separate the guide terms from patch size, compare with no filtering after CI4 conversion and evaluate reconstruction before downsampling. Report paired view errors and independent object-level uncertainty before claiming a general improvement.')
 title(638,'References',15)
@@ -145,4 +145,54 @@ for page_no,model,heading,opening,interpretation in [
     link=url+model+'/'
     text(44,766,'Inspect the models    /    '+link,10,'Helvetica-Bold',teal)
     c.linkURL(link,(44,H-771,520,H-753))
+# Page 15 replication and matched ablation.
+studies={}
+for case in HASHES:
+    folder=ROOT/'docs'/('' if case=='seashell' else case)
+    records=json.loads((folder/'assets/sweep/results.json').read_text())['rows']
+    studies[case]={r['key']:r for r in records}
+    studies[case]['guided-3']=studies[case]['adaptive-3']
+def table(y,head,body,xs,step=19):
+    for i,row in enumerate([head]+body):
+        rect(44,y+i*step,507,step,ink if not i else ('#e0f2ee' if row[1]=='Plain' else ['#ecf2f5','#f7f9fa'][i%2]))
+        for x,value in zip(xs,row):
+            text(x,y+i*step+13,value,9.1,'Helvetica-Bold' if i==0 or x==51 else 'Helvetica',white if not i else ink)
+c.showPage()
+page(7,'07   /   PATCH STUDY')
+title(87,'Patch width with a fixed 21 × 21 search',22)
+para(116,'Asharif [3, p. 15] proposes changing the patch size while holding the search region fixed. We used the same three 64 × 64 bakes, 224-triangle meshes and eight angles as before. For each texel, we tested up to 441 centers. Boundaries and island masks limit both candidate centers and valid patch offsets. Strength stayed at 18/255. No synthetic noise was added.',10.8,14)
+title(196,'9   /   Conventional NLM',15)
+body=[]
+for model,rows in studies.items():
+    for key in ['low','nlm-3','nlm-5','nlm-7','nlm-9']:
+        r=rows[key]
+        w=r['patch']
+        body.append([model.title() if not w else '',f'{w} × {w}' if w else 'Plain',f"{r['psnr']:.4f}",f"{r['ssim']:.6f}",f"{r['mae']:.4f}",f"{r['edge_mae']:.4f}",f"{r['median_ms']:.1f}" if w else '-'])
+table(213,['Object','Patch','PSNR (dB)','SSIM','MAE','Edge error','Time (ms)'],body,[51,132,190,269,347,409,490],18)
+caption(520,'Table 4. Each score averages the eight rendered views. Plain is the unfiltered reprojection. Lower MAE and edge error are better. Filter time is the median of five interleaved Node.js runs after two warm-ups. Machine load varied. Individual times and view scores accompany the study.')
+title(587,'10   /   What the width changed',15)
+para(610,'Increasing width from 3 to 9 reduced mean PSNR by 0.0854 dB for the shell and 0.1187 dB for the electrician. On the bottle it raised PSNR by 0.0205 dB. SSIM and foreground MAE favored the same conventional widths as PSNR on each object. Plain reprojection still led those three metrics on every object when averaged across angles.',10.7,14)
+para(686,'Edge error measures the mean absolute difference between signed RGB gradients of two views. We use horizontal and vertical pixel pairs inside both silhouettes. Every conventional filter lowered this error relative to plain reprojection. Smoothing can reduce a gradient mismatch even when fine markings disappear. A lower score alone does not establish better legibility.',10.7,14)
+text(44,766,'Inspect patches and rerun the filter    /    '+url+'#patches',9.8,'Helvetica-Bold',teal)
+c.linkURL(url+'#patches',(44,H-771,510,H-753))
+c.showPage()
+page(8,'08   /   GEOMETRY TEST')
+title(87,'Geometry weights and patch selection',22)
+para(116,'The adaptive method uses each tested width as a maximum. To isolate patch selection, we also held width fixed while applying exactly the same geometric penalties. At width 3, both methods always use 3 × 3 and share a single measured run. NLM and adaptive contribute 192 rendered comparisons, plus 72 distinct fixed-geometry controls and 24 plain comparisons.',10.7,14)
+title(198,'11   /   Comparing matched settings',15)
+body=[]
+for model,rows in studies.items():
+    for p in [3,5,7,9]:
+        n,a,g=[rows[f'{m}-{p}'] for m in ['nlm','adaptive','guided']]
+        body.append([model.title() if p==3 else '',str(p),f"{n['psnr']:.4f}",f"{g['psnr']:.4f}",f"{a['psnr']:.4f}",f"{a['ssim']:.6f}",f"{a['mae']:.4f}"])
+table(214,['Object','Width','NLM dB','Fixed + geo','Adaptive dB','Adapt. SSIM','Adapt. MAE'],body,[51,127,180,242,323,405,484],18)
+caption(466,'Table 5. Width is the side length in texels or the adaptive cap. Fixed + geo reports PSNR in dB. The last two columns show adaptive SSIM and foreground error. The downloadable tables contain the full set of scores.')
+title(522,'12   /   What geometry contributed',15)
+para(544,'Geometry weights raised mean PSNR over conventional NLM in all 12 matched settings. At width 9, letting patches shrink added 0.0136 dB for the shell and 0.0675 dB for the electrician relative to fixed geometry weights. It cost 0.0052 dB on the bottle. There, fixed guided 9 × 9 came within 0.0026 dB of plain reprojection.',10.7,14)
+para(620,'At the 9 × 9 cap, the electrician used 3 × 3 patches on 1,466 of 1,874 covered texels. The shell used them on 264 of 1,993. This difference helps explain why a common cap can produce very different workloads. The views are correlated. These three examples cannot establish a universal patch size or a statistically reliable advantage.',10.7,14)
+para(697,'The next test should vary strength on separate validation objects and measure the effect of filtering before reduction. The present study only changes a postfilter after texture detail has already been lost.',10.7,14)
+for i,kind in enumerate(['means','views']):
+    x=44+i*200
+    text(x,766,['Download all means (CSV)','Download all views (CSV)'][i],10,'Helvetica-Bold',teal)
+    c.linkURL(url+'paper/window21-'+kind+'.csv',(x,H-771,x+175,H-753))
 c.save()

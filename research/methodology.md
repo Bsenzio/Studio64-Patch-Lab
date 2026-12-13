@@ -1,5 +1,19 @@
 # Experimental protocol and limits
 
+## Fixed-window patch study
+
+Page 15 of M. R. Asharif’s November 23 teaching note suggests a 21 × 21 search region and square patch widths of 3, 5, 7 and 9. We apply the suggestion to a texture remapping problem. The original 11 × 11 data remain separate. We introduce no noise, keep h = 18 in byte units and preserve the exact same baked fields and RGB8 controls. At most 441 candidate centers contribute. UV and boundary rejection also limit paired offsets. Patch size describes the nominal support before clipping.
+
+- Conventional compares color only. Its patch width is fixed.
+- Adaptive uses both geometry and the width rule below, capped at the selected size. The histogram in each sweep JSON counts requested widths before clipping for valid texels.
+- Fixed + geometry keeps the geometric terms but disables the width rule. At 3 × 3 it is exactly the adaptive calculation. Both labels refer to one output and timing record.
+
+There are 192 conventional and adaptive scores (three objects × four widths × two methods × eight views). Nine additional fixed-width geometry configurations contribute 72 scores and three plain controls contribute 24. The CSV contains 288 angle rows and 36 means. In the CSV, guided denotes the additional fixed-width control. Use adaptive at size 3 for the common case. Blank filter fields for low indicate no filtering. Median time is a configuration measurement repeated on each corresponding view row, never a render time. Node uses two warm-up rounds followed by five rounds interleaved across the 33 distinct filter configurations. The exported PNGs and GLBs use the same JavaScript kernel as the worker.
+
+Edge MAE compares horizontal and vertical signed first differences of rendered RGB. Include a pair only if both endpoints lie within both silhouettes. Pool channel errors over all included pairs for a view before averaging the eight view values. The saved common and union masks permit independent recalculation. The metric may reward smoothing misplaced detail. A smaller gradient error cannot establish recovered legibility.
+
+The 21 × 21 study found lower edge MAE than plain on all conventional configurations, even though mean PSNR, SSIM and foreground MAE favored plain. Differences in one study cannot be attributed to window size if patch width or method also differs. Treat the ranking as exploratory, with correlated views and a single strength.
+
 ## Additional models and controls
 
 The root assets and their recorded scores remain unchanged. The same programs run in docs/electrician and docs/sunscreen. All eight angles and all three low variants use the original study settings. The 256² correspondence field, 64² footprint averaging, patch rule, h, search window, RGB8 budget, framing per object and evaluation code are fixed across the methods. Matching is within one object. Views are correlated and three objects do not establish generality.

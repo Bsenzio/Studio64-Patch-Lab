@@ -9,7 +9,7 @@
 <body data-case="seashell" data-scale="1" data-count="535,010" data-side="2048" data-maps="4 × 2048²">
 <header><div class="wrap bar">
 <a class="brand" href="#overview"><img src="./mark.svg" width="32" alt="">Studio64 <span>Patch Lab</span></a>
-<nav><a href="#overview">Overview</a><a href="#compare">3D comparison</a><a href="#atlas">UV maps</a><a href="#simulator">Simulator</a><a href="#results">Results</a></nav>
+<nav><a href="#overview">Overview</a><a href="#compare">3D</a><a href="#patches">Patch study</a><a href="#atlas">UV maps</a><a href="#simulator">Simulator</a><a href="#results">Results</a></nav>
 <a class="repo" href="https://github.com/Bsenzio/Studio64-Patch-Lab"><i data-icon="code"></i> GitHub <i data-icon="arrow"></i></a>
 </div></header>
 <main>
@@ -19,6 +19,7 @@
 <h1>Studio64 <span>Patch Lab</span></h1>
 <p>Geometry-Guided Texture Reconstruction<br>for Hardware-Constrained 3D Graphics</p>
 <div class="row"><a class="primary btn" href="./paper/Studio64_short_paper.pdf" download><i data-icon="file"></i> Download paper <small>PDF</small></a><button id="about"><i data-icon="book"></i> Methodology</button></div>
+<a class="study-link" href="#patches">Explore the 21 × 21 patch study ↓</a>
 </div>
 <div class="plate" aria-label="Spiral seashell, split between reference and reduced geometry" role="img">
 <div class="rings"></div><img src="assets/figures/plate-high.webp" alt=""><img class="half" src="assets/figures/plate-low.webp" alt=""><div class="split"></div>
@@ -40,8 +41,26 @@
 <button id="reset" title="Reset cameras"><i data-icon="reset"></i>Reset</button></div></div>
 <div id="models" class="grid four"></div>
 <div class="legend"><span><i data-icon="mouse"></i>Drag to rotate</span><span>Scroll to zoom</span><span>Right-drag to pan</span><span>Double-click to reset</span></div>
-<p class="muted">Textured mode shows base color under shared lighting. Choose GLB materials to inspect the original material maps.</p>
+<p class="muted">These viewers use the original 11 × 11 search. For the fixed 21 × 21 experiment, see the <a href="#patches">patch study</a> below. Choose GLB materials to inspect the original material maps.</p>
 
+</section>
+<section id="patches" class="wrap block">
+<div class="kicker"><b></b> Spiral seashell &nbsp; / &nbsp; 21 × 21 search</div>
+<div class="heading"><h2>How does patch size affect detail?</h2>
+<div class="row"><a class="btn" href="./paper/window21-means.csv" download>All models · CSV</a><a class="btn" href="./paper/window21-views.csv" download>Per view · CSV</a></div></div>
+<p>Following M. R. Asharif’s page 15 proposal, we varied patch width while holding the search window at 21 × 21, strength at 18, and the texture at 64 × 64. All methods use the same 224 triangles and exclude unrelated UV islands.</p>
+<div id="study-models" class="row tabs"><a href="./#patches">Seashell</a><a href="./electrician/#patches">Electrician</a><a href="./sunscreen/#patches">Sunscreen</a></div>
+<div class="panel study-panel">
+<div class="heading"><label>Method <select id="arm"><option value="nlm">Conventional NLM</option><option value="adaptive">Adaptive NLM</option><option value="guided">Fixed + geometry</option></select></label>
+<div class="row"><select id="look" aria-label="Comparison image"><option>Matched render</option><option>Texture</option><option>Change vs. plain ×8</option></select><select id="yaw" aria-label="Patch study angle"></select></div></div>
+<p id="rule"></p>
+<div id="patch-grid"></div>
+<p id="takeaway" aria-live="polite">Loading measured results…</p>
+<div class="tablebox"><table><thead><tr><th id="patch-heading">Patch</th><th>PSNR ↑</th><th>SSIM ↑</th><th>MAE ↓</th><th>Edge error ↓</th><th>Median ms</th><th>Reproduce</th></tr></thead><tbody id="study-data"></tbody></table></div>
+<p class="muted">Scores average eight 512 × 512 views. The angle selector changes the images only. PSNR in dB and SSIM include background. MAE uses the union of silhouettes. Edge error measures changes in adjacent RGB values inside both silhouettes. Timings cover filtering only, with five runs after two warm-ups.</p>
+<div id="supports"></div>
+</div>
+<p class="muted">The “Fixed + geometry” control keeps patch width fixed and adds the adaptive method’s geometric weights. At 3 × 3 it is identical to adaptive NLM, so both use the same measurement. <a href="assets/sweep/results.json">Raw results and timings ↗</a></p>
 </section>
 <section id="atlas" class="wrap block">
 <div class="heading"><h2><i data-icon="layers"></i>UV maps &amp; textures</h2><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="pixel">1:1</button><button id="plus" aria-label="Zoom in">+</button></div></div>
@@ -54,13 +73,13 @@
 <div id="params" class="row">
 <label>Resolution<select id="res"></select></label><label>Patch size<select id="patch"></select></label><label>Search window<select id="search"></select></label>
 <label>Strength <output id="strength">18</output><input type="range" id="h" min="1" max="80" value="18"></label>
-<label>Method<select id="methodChoice"><option>Compare both</option><option>Conventional</option><option>Adaptive</option></select></label>
+<label>Method<select id="methodChoice"><option>Compare both</option><option>Conventional</option><option>Adaptive</option><option>Fixed + geometry</option></select></label>
 <button id="run" class="primary"><i data-icon="play"></i>Run NLM</button></div>
 <div id="status" role="status"></div><div id="sim" class="grid"></div></div>
 <p class="muted">The model input is the 256 × 256 reprojection. Each smaller size uses island-aware box averages. Patch size is the upper limit for adaptive filtering. Differences show absolute RGB changes from the downsample, multiplied by eight.</p>
 </section>
 <section id="results" class="wrap block">
-<div class="heading"><h2><i data-icon="chart"></i>Measured results</h2><a class="btn" href="assets/metrics/results.json" download><i data-icon="down"></i>View data · JSON</a></div>
+<div class="heading"><h2><i data-icon="chart"></i>Original results · 11 × 11 search</h2><a class="btn" href="assets/metrics/results.json" download><i data-icon="down"></i>View data · JSON</a></div>
 <p class="lead">The spiral bands lost contrast in both filters. Plain reprojection led on all three metrics in every view. Adaptive NLM recovered 0.063 dB on average relative to conventional NLM.</p>
 <div class="tablebox"><table><thead><tr><th>Variant</th><th>Triangles</th><th>Vertices</th><th>Texture</th><th>RGB8 bytes</th><th>GLB bytes</th><th>PSNR ↑</th><th>SSIM ↑</th><th>MAE ↓</th></tr></thead><tbody id="numbers"></tbody></table></div>
 <p>Each score averages eight 512 × 512 orthographic views, spaced 45° apart. All use the same diffuse lighting, camera framing and bilinear sampler. PSNR (dB) and SSIM include the background. Mean absolute error (MAE) uses the union of both silhouettes in 8-bit RGB. LPIPS was not measured.</p>

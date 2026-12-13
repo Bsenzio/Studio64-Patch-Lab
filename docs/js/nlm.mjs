@@ -10,14 +10,14 @@ export function samples(n, field, pixels) {
   return data;
 }
 
-export function filter(src,n,g,{patch,search,h},adaptive=false) {
+export function filter(src,n,g,{patch,search,h,fixedGuide=false},adaptive=false) {
   if(adaptive && !g) throw Error('Geometry field required');
   const out=src.slice(), s=search>>1, hist=[0,0,0,0];
   for(let i=0;i<n*n;i++) {
     const a=i*11, chart=g ? g[a] : 1;
     if(!chart) continue;
     const x=i%n,y=Math.floor(i/n);
-    const r=adaptive ? Math.min(patch>>1,4-Math.min(3,Math.floor(4*Math.max(g[a+7],g[a+8])))) : patch>>1;
+    const r=adaptive && !fixedGuide ? Math.min(patch>>1,4-Math.min(3,Math.floor(4*Math.max(g[a+7],g[a+8])))) : patch>>1;
     hist[r-1]++;
     let red=0,green=0,blue=0,total=0;
     for(let v=Math.max(0,y-s);v<=Math.min(n-1,y+s);v++)
