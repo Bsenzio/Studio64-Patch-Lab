@@ -6,7 +6,7 @@ for name in ['high','low']:
     fb=ctx.simple_framebuffer((1024,1024),samples=4)
     out=ctx.simple_framebuffer((1024,1024))
     fb.use();fb.clear(0,0,0,0)
-    buf=ctx.buffer(np.hstack((v,n,u)).astype('f').tobytes())
+    buf=ctx.buffer(np.hstack((v*SCALE,n,u)).astype('f').tobytes())
     ib=ctx.buffer(f.tobytes())
     vao=ctx.vertex_array(program,[(buf,'3f 3f 2f','point','normal','tex')],ib)
     def bind(img):

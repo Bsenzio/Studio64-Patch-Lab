@@ -2,11 +2,17 @@ import {readFileSync} from 'node:fs';
 import validator from 'gltf-validator';
 import assert from 'node:assert/strict';
 import {filter,samples} from '../docs/js/nlm.mjs';
-for(const name of ['high','low','nlm','adaptive']){
-  const report=await validator.validateBytes(new Uint8Array(readFileSync('docs/assets/models/'+name+'.glb')));
-  console.log(name,report.issues.numErrors,'errors',report.issues.numWarnings,'warnings');
-  assert.equal(report.issues.numErrors,0);
-  if(name!=='high')assert.equal(report.issues.numWarnings,0);
+for(const dir of ['docs/','docs/electrician/','docs/sunscreen/']) for(const name of ['high','low','nlm','adaptive','repaired']){
+  if(name==='repaired' && dir!=='docs/electrician/')continue;
+  const report=await validator.validateBytes(new Uint8Array(readFileSync(dir+'assets/models/'+name+'.glb')));
+  console.log(dir,name,report.issues.numErrors,'errors',report.issues.numWarnings,'warnings',report.issues.messages.filter(m=>m.severity<2).map(m=>m.code));
+  if(name==='high' && dir==='docs/electrician/'){
+    // Source SHA is pinned by tests/check.py. Only the two documented errors are expected.
+    assert.equal(report.issues.numErrors,2);
+    assert.deepEqual(report.issues.messages.filter(m=>m.severity===0).map(m=>m.code),
+      ['ACCESSOR_VECTOR3_NON_UNIT','ACCESSOR_VECTOR3_NON_UNIT']);
+  }else assert.equal(report.issues.numErrors,0);
+  if(!['high','repaired'].includes(name))assert.equal(report.issues.numWarnings,0);
 }
 // Even extremely strong filtering may not mix neighboring chart colors.
 const g=new Float32Array(4*11);

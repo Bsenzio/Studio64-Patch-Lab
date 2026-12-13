@@ -1,8 +1,10 @@
 """Rebuild the short paper from the frozen results and matched views."""
+import os
+os.environ['STUDIO64_CASE']='seashell'
 from glb import *
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.lib.colors import HexColor
-from reportlab.lib.utils import simpleSplit
+from reportlab.lib.utils import simpleSplit, ImageReader
 from reportlab.lib.pagesizes import A4
 D=json.loads((A/'metrics/results.json').read_text())
 F=json.loads((A/'metrics/filters.json').read_text())
@@ -29,12 +31,14 @@ def page(num,section):
     text(380,36,section,9,'Courier-Bold',teal)
     rect(44,50,507,.7,'#b6c9c9');rect(44,790,507,.7,'#b6c9c9')
     text(44,810,'RetroArcDo   /   Technical note 01     •     December 2026',9,'Helvetica',gray)
-    text(494,810,'0%d   /   04'%num,9,'Courier-Bold',teal)
+    text(494,810,'0%d   /   06'%num,9,'Courier-Bold',teal)
 def strip(y,paths,labels):
     w=(507-9*(len(paths)-1))/len(paths)
     for i,(file,label) in enumerate(zip(paths,labels)):
         x=44+i*(w+9)
-        c.drawImage(str(A/(file+'.png')),x,H-y-w,w,w)
+        im=Image.open(A/(file+'.png'))
+        if im.width>768: im.thumbnail((768,768),Image.Resampling.LANCZOS)
+        c.drawImage(ImageReader(im),x,H-y-w,w,w)
         text(x,y+w+14,label,9,'Helvetica-Bold',teal)
 def caption(y,s):
     return para(y,s,9.4,12)
@@ -44,9 +48,9 @@ page(1,'01   /   RESEARCH QUESTION')
 title(91,'Geometry-Guided Adaptive Patch',26)
 title(122,'Reconstruction for Low-Polygon',26)
 title(153,'Texture Remapping',26)
-text(44,178,'A controlled comparison on one spiral seashell',13,'Helvetica',teal)
+text(44,178,'Three matched trials with a shell, an electrician and a sunscreen bottle',13,'Helvetica',teal)
 title(215,'Abstract',14)
-para(236,'Can a texture filter preserve the stripes of a shell after reducing 535,010 triangles to 224? We compare an unfiltered 64 × 64 reprojection with two Non-Local Means (NLM) filters. In eight matched views, unfiltered reprojection has the highest mean PSNR and SSIM and the lowest mean absolute error. Geometry guidance recovers a small part of the loss relative to standard NLM. This single example does not establish a general advantage.')
+para(236,'We compare unfiltered reprojection, conventional Non-Local Means (NLM) and a geometry-guided variant on three models. Each reduction uses 224 triangles and one 64 × 64 texture. Across eight matched views per object, plain reprojection leads each model on mean PSNR, SSIM and foreground error. Geometry guidance recovers some of the loss from conventional NLM. Pages 1 to 4 report the seashell trial. Pages 5 and 6 extend it to two more objects.')
 strip(318,['figures/high-0','figures/low-0'],['A   Original mesh and base color','B   New mesh and reprojected base color'])
 caption(604,'Figure 1. Front view at identical scale. Thin bands fade and the outline becomes angular. A filter on the new atlas cannot move the silhouette or undo a wrong surface match.')
 title(662,'1   /   Engineering problem',16)
@@ -87,15 +91,15 @@ for i,row in enumerate([['Method','GLB (B)','Tris','Vertices','dB','SSIM','MAE']
 caption(757,'Table 1. Higher PSNR (dB) and SSIM are better. Lower MAE in 8-bit levels is better. The highlighted row has the best mean on each metric among reduced models. GLB size includes container and compressed images.')
 c.showPage()
 page(4,'04   /   INTERPRETATION')
-title(87,'What the measurements support',23)
+title(87,'Interpreting the seashell trial',23)
 title(121,'6   /   Filtering and storage costs',15)
 para(144,f"Mesh preparation took {P['mesh_s']:.2f} s and baking took {P['bake_s']:.2f} s. Median Node.js filter time over five runs after two warm-ups was {F['nlm']['median_ms']:.1f} ms for C and {F['adaptive']['median_ms']:.1f} ms for D. Timings varied substantially. The adaptive pass chose 3, 5, 7 and 9 pixel widths for {', '.join(str(i) for i in F['adaptive']['hist'])} texels respectively. The 1,993 covered footprints include partial coverage. Center occupancy is 66.64% for A and 41.36% for B through D. Area-weighted absolute log2 relative area change is 0.155 and 0.096 respectively.")
 para(252,'The original four 2048 × 2048 RGB maps decode to 48 MiB without mipmaps. Each reduced RGB8 texture needs 12 KiB. At 64 × 64 the SDK reports 8 KiB for RGBA16 and 6 KiB for CI8 with palette reservation. CI4 uses the lower 2 KiB for indices and fits with its palette in the 4 KiB TMEM budget [5]. The converted sprites were not used for the image scores.')
 title(344,'7   /   Interpretation and limits',15)
 para(367,'Compared with C, D gains 0.063 dB and 0.00224 SSIM on average. Compared with B, D loses 0.211 dB. Smoothing plausible neighbors can erase real markings. At this resolution the remaining texture contains little redundancy, and the filter never sees the original stripes. The comparison also combines two changes, adaptive support and geometry weights. We cannot attribute the difference to either change alone.')
-para(459,'Only one shell, one unwrap and one parameter setting were tested. Closest points can cross thin walls. Normal dispersion is a bend proxy. Full-frame scores include background and geometry error. Emission, normal maps, palette loss, hardware filtering and perceptual LPIPS scores are outside this evaluation. No hardware or emulator test establishes native Fast3D compatibility.')
+para(459,'Each object uses one unwrap and one parameter setting. Closest points can cross thin walls. Normal dispersion is a bend proxy. Full-frame scores include background and geometry error. Emission, normal maps, palette loss, hardware filtering and perceptual LPIPS scores are outside this evaluation. No hardware or emulator test establishes native Fast3D compatibility.')
 title(543,'8   /   Next experiment',15)
-para(566,'Test more objects and camera elevations. Separate the guide terms from patch size, compare with no filtering after CI4 conversion and evaluate reconstruction before downsampling. Report paired view errors and independent object-level uncertainty before claiming a general improvement.')
+para(566,'Test additional models and camera elevations. Separate the guide terms from patch size, compare with no filtering after CI4 conversion and evaluate reconstruction before downsampling. Report paired view errors and independent object-level uncertainty before claiming a general improvement.')
 title(638,'References',15)
 for i,line in enumerate(['[1]  Garland & Heckbert. Surface Simplification Using Quadric Error Metrics. SIGGRAPH, 1997.',
 '[2]  Buades, Coll & Morel. A Non-Local Algorithm for Image Denoising. CVPR, 2005.',
@@ -106,4 +110,39 @@ for i,line in enumerate(['[1]  Garland & Heckbert. Surface Simplification Using 
 url='https://bsenzio.github.io/Studio64-Patch-Lab/'
 text(44,763,'Interactive experiment    /    '+url,10,'Helvetica-Bold',teal)
 c.linkURL(url,(44,H-767,450,H-749))
+for page_no,model,heading,opening,interpretation in [
+    (5,'electrician','Electrician in a T-pose',
+     'The 4,699-triangle source has 3,802 vertices and three 2048 × 2048 maps. We removed detached components with a bounding-box diagonal below 0.065 source units on the reduction copy and closed small holes. All variants use a common 2× display scale. Two zero normals remain in the original. A separate repair is available for import and was excluded from scoring.',
+     'The helmet and dark clothing remain recognizable. Facial features and seams lose definition. Plain reprojection led all three metrics in every view. Adaptive NLM improved mean PSNR by 0.099 dB relative to conventional NLM. The dark silhouette and large background help explain why the absolute full-frame scores look high despite visible detail loss.'),
+    (6,'sunscreen','Surreal sunscreen bottle',
+     'The source has 890,278 triangles and 466,523 vertices. Its base color and normal maps are 4096 × 4096. The metallic-roughness map is 2048 × 2048. All four renders use a common scale. The reduction retains the umbrella and body outline, but the text on the bottle becomes unreadable. The eight-view protocol and filter parameters match the shell trial.',
+     'Adaptive NLM beat plain reprojection on SSIM in five views, yet its mean SSIM was 0.000014 lower. Plain reprojection led on PSNR and foreground MAE in all eight views. Across all three objects, the direction of the mean differences is consistent. The small margins and correlated views do not support a general claim about other textures or meshes.')]:
+    c.showPage()
+    A=ROOT/'docs'/model/'assets'
+    def record(key):return json.loads((A/f'metrics/{key}.json').read_text())
+    stats=record('results')
+    prep=record('preparation')
+    filters=record('filters')
+    page(page_no,f'0{page_no}   /   EXTENSION')
+    title(86,heading,23)
+    para(110,opening,10.6,14)
+    strip(175,['figures/'+k+'-0' for k in keys],names)
+    strip(324,['uv/high-layout','uv/low-layout','textures/low','textures/adaptive'],
+          ['Original UVs','Reduced UVs','B   Plain bake','D   Adaptive'])
+    caption(478,f"Figure {page_no+1}. Matched front views and atlas detail. The reduced mesh has {stats['low']['vertices']} exported vertices across {prep['charts']} charts. Center coverage changes from {stats['high']['coverage']:.2%} to {stats['low']['coverage']:.2%}. All reductions share one 64 × 64 RGB8 budget.")
+    cols=[52,177,252,328,412,476]
+    for i,k in enumerate(['header','low','nlm','adaptive']):
+        if not i: row=['Method','GLB (B)','PSNR (dB)','SSIM','MAE','Filter ms']
+        else:
+            d=stats[k]
+            row=[names[i],f"{d['glb_bytes']:,}",f"{d['psnr']:.4f}",f"{d['ssim']:.6f}",f"{d['mae']:.3f}",
+                 f"{filters[k]['median_ms']:.1f}" if k in filters else '-']
+        rect(44,513+i*20,507,20,[ink,'#d8f4ec','#f1f5f6','#eaf0f3'][i])
+        for x,v in zip(cols,row):text(x,527+i*20,v,9.3,'Helvetica-Bold' if i==0 else 'Helvetica',white if not i else ink)
+    caption(610,f"Table {page_no-3}. Means over eight views. Filter times are medians of five runs after two warm-ups. Mesh preparation took {prep['mesh_s']:.2f} s and baking took {prep['bake_s']:.2f} s. Timing varies with machine load.")
+    title(658,'What changed at 224 triangles?',15)
+    para(680,interpretation,10.7,14)
+    link=url+model+'/'
+    text(44,766,'Inspect the models    /    '+link,10,'Helvetica-Bold',teal)
+    c.linkURL(link,(44,H-771,520,H-753))
 c.save()

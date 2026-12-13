@@ -1,11 +1,20 @@
 """Read this experiment's packed GLBs and write one indexed, opaque RGB mesh."""
-import io, json, struct
+import io, json, struct, os
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-A = ROOT/'docs/assets'
+CASE = os.getenv('STUDIO64_CASE','seashell')
+HASHES = {
+    'seashell':'6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc',
+    'electrician':'7f9d36dd05e2f7af58c8d91dd529a7fa399dcf739085ae24cce6dd8d2c8e475b',
+    'sunscreen':'0439e5e6491c4b8e62b031121b6630e40f54dcbf2810bb4efe3cfe1deeeb2889'
+}
+if CASE not in HASHES:
+    raise ValueError(CASE)
+A = ROOT/'docs'/('' if CASE=='seashell' else CASE)/'assets'
+SCALE = 2 if CASE=='electrician' else 1
 def read(name):
     data = (A/f'models/{name}.glb').read_bytes()
     assert data[:4]==b'glTF' and len(data)==struct.unpack_from('<I',data,8)[0]

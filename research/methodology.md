@@ -1,6 +1,20 @@
 # Experimental protocol and limits
 
-## Provenance and geometry
+## Additional models and controls
+
+The root assets and their recorded scores remain unchanged. The same programs run in docs/electrician and docs/sunscreen. All eight angles and all three low variants use the original study settings. The 256² correspondence field, 64² footprint averaging, patch rule, h, search window, RGB8 budget, framing per object and evaluation code are fixed across the methods. Matching is within one object. Views are correlated and three objects do not establish generality.
+
+### Electrician
+
+Meshy_AI_Mexican_electrician_in_Queretaro_wiry_20261206_texture.glb has SHA-256 `7f9d36dd05e2f7af58c8d91dd529a7fa399dcf739085ae24cce6dd8d2c8e475b`. The three RGB maps decode to 36 MiB. A direct simplification left open edges. On the working copy only, remove components with bounding-box diagonal below 0.065 source units after welding and duplicate removal. Close holes up to 24 edges with the self-intersection guard off, then apply the original decimator. This is a case-specific adjustment. It discards small detached features and does not guarantee the absence of self-intersections. Four closed components, 120 positions and 36 charts remain. Multiply positions by two at render time for all four variants because the source extents are about half the other models. Stored positions are unchanged by this display scale.
+
+The original contains zero-length normals at indices 3470 and 3706. The high.glb comparison and color projection retain the original bytes. scripts/repair_normals.py separately writes repaired.glb by replacing only these two normals with the normalized cross products of their respective incident triangles. It is excluded from all measurements.
+
+### Sunscreen
+
+Meshy_AI_surreal_sunscreen_3d_20261022_image-to-3d-texture.glb has SHA-256 `0439e5e6491c4b8e62b031121b6630e40f54dcbf2810bb4efe3cfe1deeeb2889`. The 4096² base color and normal maps plus a 2048² metallic-roughness map decode to 108 MiB. The reduction has one closed component, 102 positions and 42 charts. All variants retain the original display scale. The label becomes unreadable and the umbrella changes shape. Adaptive SSIM exceeded plain reprojection in five views, yet its mean was lower by 0.000014. Plain reprojection had higher PSNR and lower foreground MAE in every view.
+
+## Seashell provenance and geometry
 
 The prior repository contained one HTML prototype. The named Studio64_Seashell_Lab.zip was unavailable. The similarly named Meshy ZIP contained an FBX and texture maps. The reference is the separate original GLB, with one indexed primitive, an identity node and four embedded 2048² RGB JPEGs. Counts use indexed triangles and POSITION accessor entries, including chart seams. Decoded RGB8 byte counts exclude mipmaps, driver padding and container compression. A has 50,331,648 bytes across four maps. Each reduced variant has one 12,288-byte base color.
 
@@ -35,11 +49,13 @@ Relative area change is the ratio of fractional UV triangle area to fractional s
 
 The metric pass is independent of the interactive Three.js preview. Render the actual exported geometry and base colors in an origin-centered orthographic frame of width 2.28, 512², yaw 0 to 315° in 45° steps, no culling or multisampling. Use clamp-to-edge bilinear RGB with no mipmaps, a common dark background and diffuse multiplier 0.54 + 0.46 max(0, n · L), with camera-space L proportional to (-0.45, 0.72, 1). Compute per-view PSNR (peak 255), [SSIM](https://www.ece.uwaterloo.ca/~z70wang/research/ssim/) with scikit-image defaults (7 × 7, channel average) and mean absolute channel error over the union of rendered silhouettes. Average the eight view scores arithmetically. The stored PNGs show the RGB inputs. The render pass keeps alpha internally for the MAE mask.
 
-These are same-view image metrics. No UV-to-UV image metric is valid between A and B. The scores include silhouette errors, and background affects PSNR and SSIM. No LPIPS model was used. The study does not test generalization, novelty, performance on real games, palette fidelity, emissive or normal-map reconstruction. Next steps include separate geometry-weight and patch-size ablations, more shapes, elevations, prefilter reconstruction and CI4 renders.
+These are same-view image metrics. No UV-to-UV image metric is valid between A and B. The scores include silhouette errors, and background affects PSNR and SSIM. No LPIPS model was used. This study does not test generalization, novelty, performance on real games, palette fidelity, emissive or normal-map reconstruction. Next steps include separate geometry-weight and patch-size ablations, more shapes, elevations, prefilter reconstruction and CI4 renders.
 
 ## Hardware check
 
-Each reduced asset has a single opaque, double-sided material. A native renderer would need to replace PBR material state with explicit combiner, lighting and culling choices. The classic [Fast3D vertex interface](https://ultra64.ca/files/documentation/online-manuals/functions_reference_manual_2.0i/gsp/gSPVertex.html) has a 16-entry cache and S10.5 texture coordinates. Using original triangle order and flushing before a triangle would exceed 16 distinct indices gives 37 batches and 549 vertex loads with no reuse between batches. This is an estimate, not an optimized command stream. Rounding UV × 64 to 1/32 texel produces a maximum coordinate error of 0.015610 texel before applying any runtime texture scaling.
+Each reduced asset has a single opaque, double-sided material. A native renderer would need to replace PBR material state with explicit combiner, lighting and culling choices. For the electrician the cache estimate below gives 41 batches and 622 loads with a maximum S10.5 rounding error of 0.015621 texel. For sunscreen it gives 36 batches and 548 loads with 0.015614 texel. The same SDK byte counts below were measured for all nine reductions.
+
+The classic [Fast3D vertex interface](https://ultra64.ca/files/documentation/online-manuals/functions_reference_manual_2.0i/gsp/gSPVertex.html) has a 16-entry cache and S10.5 texture coordinates. For the shell, using original triangle order and flushing before a triangle would exceed 16 distinct indices gives 37 batches and 549 vertex loads with no reuse between batches. This is an estimate, not an optimized command stream. Rounding UV × 64 to 1/32 texel produces a maximum coordinate error of 0.015610 texel before applying any runtime texture scaling.
 
 | Format | Texel payload | Logical RGBA16 palette | mksprite TMEM | Consequence |
 |---|---:|---:|---:|---|

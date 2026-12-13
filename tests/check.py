@@ -5,7 +5,7 @@ sys.path.insert(0,'scripts')
 from glb import *
 from pypdf import PdfReader
 from skimage.metrics import structural_similarity
-assert hashlib.sha256((A/'models/high.glb').read_bytes()).hexdigest()=='6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc'
+assert hashlib.sha256((A/'models/high.glb').read_bytes()).hexdigest()==HASHES[CASE]
 stats=json.loads((A/'metrics/results.json').read_text())
 base=read('low')
 for name in ('high','low','nlm','adaptive'):
@@ -18,7 +18,9 @@ for name in ('high','low','nlm','adaptive'):
     assert s['rgb_bytes']==sum(m.width*m.height*len(m.mode) for m in maps)
     assert f.max()<len(v) and np.isfinite(v).all() and np.isfinite(u).all()
     if name=='high':
-        assert len(f)==535010 and len(maps)==4 and all(m.size==(2048,2048) for m in maps)
+        count,sides={'seashell':(535010,[2048]*4),'electrician':(4699,[2048]*3),
+                     'sunscreen':(890278,[4096,2048,4096])}[CASE]
+        assert len(f)==count and [m.size for m in maps]==[(s,s) for s in sides]
         continue
     assert len(f)==224 and maps[0].size==(64,64) and maps[0].mode=='RGB'
     assert all(np.array_equal(x,y) for x,y in zip(base[:4],model[:4]))
@@ -37,5 +39,6 @@ for n in [32,64,128,256]:
 for p in A.rglob('*.png'):
     with Image.open(p) as im: im.verify()
 pdf=PdfReader(ROOT/'docs/paper/Studio64_short_paper.pdf')
-assert len(pdf.pages)==4 and 'Preliminary results' in pdf.pages[2].extract_text()
+assert len(pdf.pages)==6 and 'Preliminary results' in pdf.pages[2].extract_text()
+assert 'Electrician' in pdf.pages[4].extract_text() and 'sunscreen' in pdf.pages[5].extract_text()
 print('Source, shared attributes, memory, scores, fields, PNGs, sprites and paper passed.')

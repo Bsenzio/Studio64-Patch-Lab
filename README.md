@@ -1,17 +1,18 @@
 # Studio64 Patch Lab
 
-[Open the research site](https://bsenzio.github.io/Studio64-Patch-Lab/) · [Short paper](docs/paper/Studio64_short_paper.pdf) · [Measurements](docs/assets/metrics/results.json) · [Protocol and limitations](research/methodology.md)
+[Open the research site](https://bsenzio.github.io/Studio64-Patch-Lab/) · [Short paper](docs/paper/Studio64_short_paper.pdf) · [Protocol and limitations](research/methodology.md)
 
 **Geometry-Guided Adaptive Patch Reconstruction for Low-Polygon Texture Remapping**
 
-One spiral shell, one 224-triangle mesh, three different 64 × 64 base colors. The unfiltered reprojection has the best mean scores across eight matched views in this experiment. The proposed adaptive filter recovers some of the loss relative to conventional NLM. Results describe this sample and parameter setting only.
+[Seashell](https://bsenzio.github.io/Studio64-Patch-Lab/) · [Electrician](https://bsenzio.github.io/Studio64-Patch-Lab/electrician/) · [Surreal sunscreen](https://bsenzio.github.io/Studio64-Patch-Lab/sunscreen/) · [Combined measurements](docs/paper/comparison.csv)
 
-| Model | Triangles | Vertices | Maps | Mean PSNR | Mean SSIM | Foreground MAE |
-|---|---:|---:|---|---:|---:|---:|
-| A · Reference | 535,010 | 297,006 | 4 × 2048² | reference | reference | reference |
-| B · Reprojected | 224 | 216 | 1 × 64² | 20.445 | 0.72218 | 24.47 |
-| C · NLM | 224 | 216 | 1 × 64² | 20.171 | 0.71161 | 26.07 |
-| D · Experimental adaptive | 224 | 216 | 1 × 64² | 20.234 | 0.71385 | 25.72 |
+Each object has one 224-triangle mesh, three 64 × 64 RGB8 base colors and eight matched camera angles. Plain reprojection led the mean PSNR, SSIM and foreground MAE on each object. Adaptive NLM scored between plain reprojection and conventional NLM on average. These are three trials with a single parameter setting. Compare methods within each row because framing, geometry and background coverage differ across objects.
+
+| Trial | Source triangles | Export vertices A → B | PSNR plain | PSNR NLM | PSNR adaptive | Adaptive minus plain SSIM |
+|---|---:|---:|---:|---:|---:|---:|
+| [Shell](docs/assets/metrics/results.json) | 535,010 | 297,006 → 216 | 20.445 | 20.171 | 20.234 | −0.008331 |
+| [Electrician](docs/electrician/assets/metrics/results.json) | 4,699 | 3,802 → 279 | 30.699 | 30.515 | 30.614 | −0.000846 |
+| [Sunscreen](docs/sunscreen/assets/metrics/results.json) | 890,278 | 466,523 → 287 | 20.511 | 20.498 | 20.505 | −0.000014 |
 
 ## Run locally
 
@@ -19,15 +20,17 @@ The published files are self-contained. With Python installed, run `python -m ht
 
 ## Reproduce
 
-The original lab archive and prior draft were unavailable. This is a new experiment using the verified source, not a reconstruction of undocumented earlier scores. The reference in `docs/assets/models/high.glb` is the original Meshy_AI_a_spiral_seashell_with_Okinawa_20260602_texture.glb, SHA-256 `6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc`. It retains all material maps. The teaching note is cited in the paper and is not redistributed.
+The reference in `docs/assets/models/high.glb` is the original Meshy_AI_a_spiral_seashell_with_Okinawa_20260602_texture.glb, SHA-256 `6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc`. It retains all material maps. The teaching note is cited in the paper and is not redistributed.
 
-Run commands from the repository root in a clean checkout. The published run used Windows x64, Python 3.11, Node 26.13, Chrome and an OpenGL 3.3+ AMD Vega 11 context. Install Python dependencies in a virtual environment and use `npm ci`. Keep the checked-in bake for a controlled filter comparison. To reproduce that comparison skip the first command below. Running the full procedure rewrites generated assets. Mesh repair and chart packing can vary between runs or platforms. Verify topology and review the paper prose, table summary and captions before publishing a new run.
+Run commands from the repository root in a clean checkout. The published run used Windows x64, Python 3.11, Node 26.13, Chrome and an OpenGL 3.3+ AMD Vega 11 context. Install Python dependencies in a virtual environment with `python -m pip install -r requirements.txt` and use `npm ci`. Select a model by setting `STUDIO64_CASE` to `electrician`, `sunscreen` or `seashell` (default). For example in PowerShell use `$env:STUDIO64_CASE="electrician"` before running the commands. The site and paper scripts always combine all three experiments. Keep the checked-in bake for a controlled filter comparison. To reproduce that comparison skip the first command below. Running the full procedure rewrites generated assets. Mesh repair and chart packing can vary between runs or platforms. Verify topology and review the paper prose, table summary and captions before publishing a new run.
 
 ```sh
 python scripts/bake.py
 node scripts/filter.mjs
 python scripts/render.py
 python scripts/plate.py
+python scripts/repair_normals.py
+python scripts/site.py
 python scripts/paper.py
 ```
 
@@ -47,6 +50,6 @@ python tests/check.py
 python tests/site.py http://127.0.0.1:8364/
 ```
 
-Start the local server in another terminal for the last test. Chrome must be installed. The browser test also accepts the public URL, saves desktop and mobile screenshots in the parent directory and compares downloaded bytes against this checkout. The untouched source has a validator warning for generated tangents. The matched RGB pass does not use a normal map.
+Start the local server in another terminal for the last test. Chrome must be installed. The browser test also accepts the public URL, saves desktop and mobile screenshots in the parent directory and compares downloaded bytes against this checkout. Repeat the offline check with each case selected. Repeat the browser check with the /electrician/ and /sunscreen/ paths. The three untouched sources have generated-tangent warnings. The electrician original also has two zero normals. The validator test reports and asserts those known issues, and checks the separate repaired copy and all reductions for zero errors. The matched RGB pass does not use a normal map.
 
-Original engineering reference: RetroArcDo Studio64. Assets are N64-oriented GLBs and optional CI4 sprites. No native Fast3D display list or hardware certification is supplied.
+The engineering reference is RetroArcDo Studio64. Assets are N64-oriented GLBs and optional CI4 sprites. No native Fast3D display list or hardware certification is supplied.

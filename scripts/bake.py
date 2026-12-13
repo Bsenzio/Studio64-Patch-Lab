@@ -21,17 +21,20 @@ def simplify(V,F):
     ms.add_mesh(pm.Mesh(V.astype(float),F.astype('int32')))
     ms.meshing_remove_duplicate_vertices()
     ms.meshing_remove_duplicate_faces()
+    if CASE=='electrician':
+        # Keep the main silhouette and avoid spending the budget on tiny detached parts.
+        ms.meshing_remove_connected_component_by_diameter(mincomponentdiag=pm.PureValue(0.065))
     for attempt in range(5):
         ms.meshing_repair_non_manifold_edges()
         ms.meshing_repair_non_manifold_vertices()
-        ms.meshing_close_holes(maxholesize=24)
+        ms.meshing_close_holes(maxholesize=24,selfintersection=CASE!='electrician')
         stats=ms.get_topological_measures()
         print(stats)
         if stats['is_mesh_two_manifold'] and stats['boundary_edges']==0: break
     ms.meshing_decimation_quadric_edge_collapse(targetfacenum=224,preservetopology=True,preservenormal=True)
     stats=ms.get_topological_measures()
     print(stats)
-    assert stats['is_mesh_two_manifold'] and stats['boundary_edges']==0
+    assert stats['is_mesh_two_manifold'] and stats['boundary_edges']==0 and stats['faces_number']==224
     w=ms.current_mesh().vertex_matrix().astype('f')
     f=ms.current_mesh().face_matrix()
     n=unit(igl.per_vertex_normals(w.astype(float),f.astype('int64')))
@@ -108,7 +111,7 @@ def reduce(field,size):
         return int(valid.sum())
 
 if __name__=='__main__':
-    assert hashlib.sha256((A/'models/high.glb').read_bytes()).hexdigest()=='6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc'
+    assert hashlib.sha256((A/'models/high.glb').read_bytes()).hexdigest()==HASHES[CASE]
     V,U,N,F,I=read('high')
     I[0].save(A/'textures/high.png')
     t=now()

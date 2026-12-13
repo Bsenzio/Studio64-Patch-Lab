@@ -1,6 +1,9 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {filter,samples} from '../docs/js/nlm.mjs';
-const g=new Float32Array(new Uint8Array(readFileSync('docs/assets/uv/field-64.bin')).buffer);
+const model=process.env.STUDIO64_CASE||'seashell';
+if(!['seashell','electrician','sunscreen'].includes(model)) throw Error(model);
+const dir=model==='seashell'?'docs/assets/':'docs/'+model+'/assets/';
+const g=new Float32Array(new Uint8Array(readFileSync(dir+'uv/field-64.bin')).buffer);
 const src=samples(64,g), params={patch:9,search:11,h:18}, results={params};
 for(const key of ['nlm','adaptive']){
   const runs=[];
@@ -10,10 +13,10 @@ for(const key of ['nlm','adaptive']){
     const ms=performance.now()-t;
     if(k>1)runs.push(ms);
     if(k===6){
-      writeFileSync('docs/assets/metrics/'+key+'.rgba',out);
+      writeFileSync(dir+'metrics/'+key+'.rgba',out);
       results[key]={hist,runs,median_ms:[...runs].sort((a,b)=>a-b)[2]};
     }
   }
 }
 console.log(results);
-writeFileSync('docs/assets/metrics/filters.json',JSON.stringify(results,null,2));
+writeFileSync(dir+'metrics/filters.json',JSON.stringify(results,null,2));

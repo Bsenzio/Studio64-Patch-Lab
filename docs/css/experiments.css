@@ -1,0 +1,19 @@
+#compare{padding-top:24px}
+.cases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:30px}
+.cases a{display:flex;align-items:center;gap:14px;padding:9px 16px;background:var(--card);border:1px solid var(--edge);border-radius:10px;color:#ced9e2;font-weight:750;font-size:16px;line-height:1.4}
+.cases a:hover{border-color:#53747c}
+.cases a[aria-current]{border-color:#408b84;background:linear-gradient(110deg,#153339,#102125);color:var(--mint)}
+.cases img{width:58px;height:58px;background:radial-gradient(ellipse,#415969,transparent 74%);object-fit:contain}
+.cases small{display:block;margin:0 0 3px;padding:0;border:0;font-size:10px;letter-spacing:1px;color:var(--dim)}
+.cases [aria-current] small{color:var(--mint)}
+.summary{margin-top:35px}.summary tbody tr:nth-child(2){color:inherit}
+body[data-case=electrician] .plate,body[data-case=electrician] .stage{background-image:radial-gradient(ellipse at 50% 50%,#425e6c,transparent 72%)}
+body[data-case=electrician] .plate img:not(.half){clip-path:inset(0 50% 0 0)}
+body[data-case=electrician] .half{clip-path:inset(0 0 0 50%)}
+@media(max-width:850px){
+.cases a{font-size:14px;padding:7px;gap:6px}.cases img{width:43px;height:43px}
+}
+@media(max-width:670px){
+.cases{gap:7px;margin-bottom:20px}.cases a{flex-direction:column;text-align:center;font-size:12px;line-height:1.2;padding:7px 2px;gap:2px}.cases small{display:none}
+.cases img{width:45px;height:45px}.cases span{display:flex;min-height:2.4em;align-items:center}
+}

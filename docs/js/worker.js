@@ -1,9 +1,9 @@
 import {filter,samples,difference} from './nlm.mjs';
-self.onmessage=async ({data:{n,params,pixels,choice}})=>{
+self.onmessage=async ({data:{n,params,pixels,choice,field}})=>{
   try{
     let g=null;
     if(!pixels){
-      const res=await fetch('../assets/uv/field-'+n+'.bin');
+      const res=await fetch(field);
       if(!res.ok)throw Error('Geometry data unavailable');
       g=new Float32Array(await res.arrayBuffer());
       if(g.length!==n*n*11)throw Error('Incomplete geometry data');

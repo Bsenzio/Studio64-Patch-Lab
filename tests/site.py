@@ -2,6 +2,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sys
 base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8364/'
+case=next((k for k in ['electrician','sunscreen'] if base.rstrip('/').endswith('/'+k)),'seashell')
+source_count=dict(seashell=535010,electrician=4699,sunscreen=890278)[case]
+docs=Path('docs')/('' if case=='seashell' else case)
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-swiftshader'])
     p=browser.new_page(viewport=dict(width=1440,height=1050),device_scale_factor=1)
@@ -9,22 +12,22 @@ with sync_playwright() as pw:
     p.on('pageerror',lambda exc: errors.append(str(exc)))
     def log(m):
         if m.type in ('warning','error'): print(m.type,m.text[:160])
-        if m.type=='error': errors.append(m.text[:160])
+        if m.type=='error': errors.append((m.text[:160],m.location.get('url','')))
     p.on('console',log)
     p.on('response',lambda r: errors.append((r.url,r.status)) if r.status>=400 else None)
     p.goto(base,timeout=90000)
     p.wait_for_timeout(1800)
     print(p.locator('#status').inner_text(),p.locator('.stage').all_inner_texts(),errors)
-    p.screenshot(path='../desktop.png')
-    p.wait_for_selector('.stage[data-triangles="535010"]',timeout=90000)
+    assert p.locator('body').get_attribute('data-case')==case
+    assert p.locator('.cases a').count()==3 and p.locator('.cases [aria-current]').count()==1
+    p.wait_for_selector(f'.stage[data-triangles="{source_count}"]',timeout=120000)
     p.wait_for_function("document.querySelectorAll('.stage[data-triangles=\"224\"]').length===3")
     p.wait_for_function("document.querySelectorAll('#sim canvas').length==6")
-    p.screenshot(path='../desktop.png')
+    p.screenshot(path=f'../{case}-desktop.png')
     if 'preview' in sys.argv:sys.exit()
     import io
     from PIL import Image
     import numpy as np
-    docs=Path('docs')
     def ready():
         p.wait_for_function("!document.querySelector('#run').textContent.includes('Cancel')",timeout=90000)
     def check_pixels(names):
@@ -36,6 +39,8 @@ with sync_playwright() as pw:
             assert np.any(diff)
             if name:
                 assert np.array_equal(val,np.array(Image.open(docs/f'assets/textures/{name}.png')).reshape(-1,3))
+    assert p.locator('#numbers tr').count()==4
+    assert p.locator('.summary tbody tr').count()==3
     ready();check_pixels(['nlm','adaptive'])
     print('Published textures and absolute differences match')
     def snap(name):
@@ -65,7 +70,11 @@ with sync_playwright() as pw:
         p.select_option('#mode',label=mode)
         if mode=='GLB materials':assert changed(snap('high'),textured_high)
         elif mode!='Textured':assert changed(snap('low'),x)
-    p.select_option('#filter',label='Nearest');assert changed(snap('low'),x)
+    p.select_option('#filter',label='Nearest')
+    # A narrow silhouette can change strongly on a small portion of the canvas.
+    delta=np.abs(snap('low')-x)
+    print('Sampling change',delta.mean(),np.count_nonzero(delta.max(axis=2)>8),'pixels over 8 levels')
+    assert np.count_nonzero(delta.max(axis=2)>8)>100
     print('Camera sync, rotate, zoom, independent pan, reset, modes and filtering passed')
     for tab in p.locator('#tabs button').all():
         tab.click()
@@ -79,7 +88,7 @@ with sync_playwright() as pw:
         p.click('#run');ready()
         assert p.locator('#sim canvas').count()==6
     p.select_option('#res','32')
-    p.set_input_files('#upload','docs/assets/textures/low.png')
+    p.set_input_files('#upload',docs/'assets/textures/low.png')
     p.wait_for_function("document.querySelector('#methodChoice').disabled")
     ready();check_pixels([None])
     p.click('#shell');ready()
@@ -87,7 +96,7 @@ with sync_playwright() as pw:
     p.click('#about');p.click('button.close')
     for link in p.locator('a[download]').all():
         href=link.get_attribute('href')
-        with p.expect_download(timeout=60000) as info:link.click()
+        with p.expect_download(timeout=120000) as info:link.click()
         actual=info.value.path().read_bytes()
         expected=(docs/href).read_bytes()
         if href.endswith('.json'):
@@ -98,7 +107,7 @@ with sync_playwright() as pw:
     print('All downloads matched (JSON line endings normalized)')
     p.set_viewport_size(dict(width=390,height=844))
     p.evaluate('window.scrollTo(0,0)');p.wait_for_timeout(400)
-    p.screenshot(path='../mobile.png',full_page=True)
+    p.screenshot(path=f'../{case}-mobile.png',full_page=True)
     assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
     assert not errors,errors
     print('No page errors or HTTP failures')

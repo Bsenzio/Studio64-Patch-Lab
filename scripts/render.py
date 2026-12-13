@@ -62,7 +62,7 @@ def charts(name,V,U,F,res):
 def renders(V,U,N,F,img):
     ctx.enable(gl.DEPTH_TEST)
     fb=ctx.simple_framebuffer((512,512));fb.use()
-    buf=ctx.buffer(np.hstack((V,N,U)).astype('f').tobytes())
+    buf=ctx.buffer(np.hstack((V*SCALE,N,U)).astype('f').tobytes())
     ib=ctx.buffer(F.tobytes())
     vao=ctx.vertex_array(program,[(buf,'3f 3f 2f','point','normal','tex')],ib)
     tex=ctx.texture(img.size,3,img.tobytes());tex.use()

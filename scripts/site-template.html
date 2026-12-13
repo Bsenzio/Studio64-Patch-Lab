@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>@NAME@ · Studio64 Patch Lab</title>
+<meta name="description" content="Explore @NAME@ at @TRIS@ and 224 triangles. Compare UV maps, try Non-Local Means and inspect matched-view measurements.">
+<link rel="icon" href="@ROOT@mark.svg"><link rel="stylesheet" href="@ROOT@css/style.css">
+<link rel="stylesheet" href="@ROOT@css/experiments.css">
+<script type="module" src="@ROOT@js/app.js"></script><script type="module" src="@ROOT@vendor/viewer.js"></script></head>
+<body data-case="@CASE@" data-scale="@SCALE@" data-count="@TRIS@" data-side="@SIDE@" data-maps="@MAPS@">
+<header><div class="wrap bar">
+<a class="brand" href="#overview"><img src="@ROOT@mark.svg" width="32" alt="">Studio64 <span>Patch Lab</span></a>
+<nav><a href="#overview">Overview</a><a href="#compare">3D comparison</a><a href="#atlas">UV maps</a><a href="#simulator">Simulator</a><a href="#results">Results</a></nav>
+<a class="repo" href="https://github.com/Bsenzio/Studio64-Patch-Lab"><i data-icon="code"></i> GitHub <i data-icon="arrow"></i></a>
+</div></header>
+<main>
+<section id="overview"><div class="wrap hero">
+<div class="intro">
+<div class="kicker"><b></b> RetroArcDo &nbsp; / &nbsp; @NAME@</div>
+<h1>Studio64 <span>Patch Lab</span></h1>
+<p>Geometry-Guided Texture Reconstruction<br>for Hardware-Constrained 3D Graphics</p>
+<div class="row"><a class="primary btn" href="@ROOT@paper/Studio64_short_paper.pdf" download><i data-icon="file"></i> Download paper <small>PDF</small></a><button id="about"><i data-icon="book"></i> Methodology</button></div>
+</div>
+<div class="plate" aria-label="@NAME@, split between reference and reduced geometry" role="img">
+<div class="rings"></div><img src="assets/figures/plate-high.webp" alt=""><img class="half" src="assets/figures/plate-low.webp" alt=""><div class="split"></div>
+<span class="call left">@TRIS@ tris</span><span class="call right">224 tris</span>
+</div></div>
+</section>
+<dialog id="method"><form method="dialog"><button aria-label="Close" class="close">×</button></form><div class="kicker">Experiment @NUMBER@ · @NAME@</div><h2>What survives simplification?</h2>
+<p>Reducing the source model to 224 triangles changes its silhouette and the surface available to carry detail. We unwrap the new mesh into @CHARTS@ UV islands. Each island maps part of the surface to a flat region of the texture.</p>
+<p>@DETAIL@</p><h3>Reproject once</h3><p>For each covered sample in a 256 × 256 atlas, we find the closest point on the original surface and sample its base color. We average within the dominant island of each footprint to reach 64 × 64, then extend edge colors into empty space. The three reduced models share positions, normals, UVs, indices and one RGB8 texture budget.</p>
+<h3>Compare two filters</h3><p>Conventional Non-Local Means (NLM) averages texels with similar surrounding patches. We exclude other islands from both filters. The experimental method also compares surface normals, local bend, UV area distortion and projection error. It shrinks patches on bends and distorted areas.</p>
+<h3>Keep the runtime small</h3><p>An N64-class renderer has only 4 KiB of texture memory. We run reconstruction offline. A separate CI4 conversion tests the memory budget. The viewer and measured renders use RGB base color before palette conversion.</p>
+<a href="@ROOT@paper/Studio64_short_paper.pdf">Read the full study ↗</a></dialog>
+<section id="compare" class="wrap block">
+<div class="cases" role="group" aria-label="Choose an experiment">@TABS@</div>
+<div class="heading"><h2><i data-icon="cube"></i>3D comparison</h2><div class="row tools">
+<button id="sync" aria-pressed="true"><i data-icon="link"></i> Sync cameras</button>
+<label><select id="mode" aria-label="Shading"><option>Textured</option><option>Wireframe</option><option>Geometry</option><option>GLB materials</option></select></label>
+<select id="filter" aria-label="Texture filtering"><option>Linear</option><option>Nearest</option></select>
+<button id="reset" title="Reset cameras"><i data-icon="reset"></i>Reset</button></div></div>
+<div id="models" class="grid four"></div>
+<div class="legend"><span><i data-icon="mouse"></i>Drag to rotate</span><span>Scroll to zoom</span><span>Right-drag to pan</span><span>Double-click to reset</span></div>
+<p class="muted">Textured mode shows base color under shared lighting. Choose GLB materials to inspect the original material maps.</p>
+@REPAIR@
+</section>
+<section id="atlas" class="wrap block">
+<div class="heading"><h2><i data-icon="layers"></i>UV maps &amp; textures</h2><div class="row"><button id="minus" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="pixel">1:1</button><button id="plus" aria-label="Zoom in">+</button></div></div>
+<div class="row tabs" id="tabs"></div><p id="uvnote"></p><div id="maps" class="grid"></div>
+</section>
+<section id="simulator" class="wrap block">
+<div class="heading"><h2><i data-icon="sliders"></i>NLM simulator</h2><div class="row"><button id="shell">Use @SHORT@</button><label class="btn upload"><i data-icon="upload"></i>Upload image<input type="file" id="upload" accept="image/png,image/jpeg,image/webp"></label></div></div>
+<p>Change one parameter and run the filter to see which details move. Uploaded images stay in this browser and have no surface data.</p>
+<div class="panel">
+<div id="params" class="row">
+<label>Resolution<select id="res"></select></label><label>Patch size<select id="patch"></select></label><label>Search window<select id="search"></select></label>
+<label>Strength <output id="strength">18</output><input type="range" id="h" min="1" max="80" value="18"></label>
+<label>Method<select id="methodChoice"><option>Compare both</option><option>Conventional</option><option>Adaptive</option></select></label>
+<button id="run" class="primary"><i data-icon="play"></i>Run NLM</button></div>
+<div id="status" role="status"></div><div id="sim" class="grid"></div></div>
+<p class="muted">The model input is the 256 × 256 reprojection. Each smaller size uses island-aware box averages. Patch size is the upper limit for adaptive filtering. Differences show absolute RGB changes from the downsample, multiplied by eight.</p>
+</section>
+<section id="results" class="wrap block">
+<div class="heading"><h2><i data-icon="chart"></i>Measured results</h2><a class="btn" href="assets/metrics/results.json" download><i data-icon="down"></i>View data · JSON</a></div>
+<p class="lead">@FINDING@</p>
+<div class="tablebox"><table><thead><tr><th>Variant</th><th>Triangles</th><th>Vertices</th><th>Texture</th><th>RGB8 bytes</th><th>GLB bytes</th><th>PSNR ↑</th><th>SSIM ↑</th><th>MAE ↓</th></tr></thead><tbody id="numbers"></tbody></table></div>
+<p>Each score averages eight 512 × 512 orthographic views, spaced 45° apart. All use the same diffuse lighting, camera framing and bilinear sampler. PSNR (dB) and SSIM include the background. Mean absolute error (MAE) uses the union of both silhouettes in 8-bit RGB. LPIPS was not measured.</p>
+<div class="heading"><h3>Matched renders</h3><label>View angle &nbsp; <select id="angle" aria-label="View angle"></select></label></div>
+<div class="grid four" id="views"></div>
+<div class="summary">
+<div class="heading"><h3>Across the three models</h3><a class="btn" href="@ROOT@paper/comparison.csv" download><i data-icon="down"></i>All measurements · CSV</a></div>
+<p>Each row compares the same 224-triangle budget. A positive change means adaptive NLM scored higher than the method named in the column. Read changes within a row because framing and background coverage vary by object.</p>
+<div class="tablebox"><table><thead><tr><th>Model</th><th>Source tris</th><th>Adaptive vs. plain · dB</th><th>Adaptive vs. NLM · dB</th><th>Adaptive vs. plain · SSIM</th><th>Adaptive vs. NLM · SSIM</th></tr></thead><tbody>@SUMMARY@</tbody></table></div></div>
+<div class="grid two notes"><article><h3>UV coverage &amp; timing</h3><p id="timing"></p><p><a href="assets/metrics/filters.json">Filter runs ↗</a> &nbsp; <a href="assets/metrics/preparation.json">Bake data ↗</a></p></article>
+<article><h3>4 KiB texture budget</h3><p>At 64 × 64, the SDK reports 8,192 bytes for RGBA16 and 6,144 for CI8 with its palette reservation. Both need tiling or resizing. CI4 fits at 4,096 bytes with 16 colors. These N64-oriented GLBs have no native Fast3D display lists or hardware validation.</p><p>Download CI4 sprites &nbsp; <a href="assets/n64/low.ci4.sprite" download>B</a> &nbsp; <a href="assets/n64/nlm.ci4.sprite" download>C</a> &nbsp; <a href="assets/n64/adaptive.ci4.sprite" download>D</a></p></article></div>
+</section></main>
+<footer><div class="wrap heading">RetroArcDo · Studio64 Patch Lab<a href="#overview">Back to top ↑</a></div></footer>
+</body></html>

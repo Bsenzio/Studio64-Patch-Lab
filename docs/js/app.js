@@ -9,11 +9,12 @@ const icons={
  reset:'M3 4v6h6M3 10a9 9 0 1 1 1 6',layers:'M12 2 1 8l11 6 11-6-11-6ZM2 13l10 5 10-5M2 17l10 5 10-5',
  sliders:'M3 5h5m4 0h9M3 12h10m4 0h4M3 19h3m4 0h11M8 3v4h4V3zM13 10v4h4v-4zM6 17v4h4v-4z',
  upload:'M12 16V3m-5 5 5-5 5 5M3 16v5h18v-5',play:'M6 3v18l15-9z',chart:'M3 3v18h18M8 16v-5m5 5V5m5 11V8'};
+const meta=document.body.dataset;
 const keys=['high','low','nlm','adaptive'],titles=['Original','Reprojected','Conventional NLM','Adaptive NLM'];
 const label=i=>'ABCD'[i]+' · '+titles[i];
 $('models').innerHTML=keys.map((key,i)=>`<article><div class="modeltop"><span class="letter">${'ABCD'[i]}</span>${titles[i]}${i===3?'<span class="tag">Experimental</span>':''}</div>
 <div class="stage" id="${key}"><output>Loading…</output></div>
-<div class="modelbottom">${i?'224 tris · 64 × 64':'535,010 tris · 2048²'}<a class="download" download href="assets/models/${key}.glb" title="Download ${titles[i]} GLB" aria-label="Download ${titles[i]} GLB"><i data-icon="down"></i></a></div></article>`).join('');
+<div class="modelbottom">${i?'224 tris · 64 × 64':meta.count+' tris · '+meta.side+'²'}<a class="download" download="${meta.case}-${key}.glb" href="assets/models/${key}.glb" title="Download ${titles[i]} GLB" aria-label="Download ${titles[i]} GLB"><i data-icon="down"></i></a></div></article>`).join('');
 document.querySelectorAll('i[data-icon]').forEach(i=>i.innerHTML=`<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75"><path d="${icons[i.dataset.icon]}"/></svg>`);
 $('about').onclick=()=>$('method').showModal();
 function current(){
@@ -23,7 +24,7 @@ function current(){
 }
 window.addEventListener('scroll',current,{passive:true});current();
 const maps={
- 'UV layout':['Drag the scrollbars after zooming to inspect triangle edges. The source and reduced meshes use different coordinates.',['uv/high-layout','Original · 535,010 triangles'],['uv/low-layout','Reduced · 224 triangles']],
+ 'UV layout':['Drag the scrollbars after zooming to inspect triangle edges. The source and reduced meshes use different coordinates.',['uv/high-layout','Original · '+meta.count+' triangles'],['uv/low-layout','Reduced · 224 triangles']],
  'Textures':['Base color in each model. Only B, C and D share an atlas. Magnification uses nearest-neighbor sampling.',...keys.map((k,i)=>['textures/'+k,label(i)])],
  'Islands & masks':['Colors separate connected UV regions. White shows coverage. The bake mask counts partial footprints, including texels whose centers miss the mesh.',['uv/high-islands','Source islands'],['uv/high-mask','Source center mask'],['uv/low-islands','Reduced islands'],['uv/mask','64² bake mask']],
  'Distortion':['Blue means proportional area. Orange marks larger changes, reaching full intensity at an eightfold expansion or contraction.',['uv/high-stretch','Original area distortion'],['uv/low-stretch','Reduced area distortion']],
@@ -90,7 +91,7 @@ function run(){
     if(d.ms!=null)summary+=' · '+d.label+' '+d.ms.toFixed(1)+' ms';
     const c=show(d.label);c.width=c.height=n;c.getContext('2d').putImageData(new ImageData(d.img,n,n),0,0);
   };
-  worker.postMessage({n,params,pixels,choice:$('methodChoice').selectedIndex});
+  worker.postMessage({field:new URL('assets/uv/field-'+n+'.bin',document.baseURI).href,n,params,pixels,choice:$('methodChoice').selectedIndex});
 }
 $('run').onclick=()=>{if(worker){stop();$('status').textContent='Cancelled'}else if(source)run()};
 let loadId=0;
@@ -113,7 +114,7 @@ Promise.all(['results','filters','preparation'].map(get)).then(([data,f,b])=>{
   const fmt=n=>n.toLocaleString('en-US');
   $('numbers').innerHTML=keys.map((key,i)=>{
     const d=data[key];
-    return '<tr>'+[label(i),fmt(d.triangles),fmt(d.vertices),d.maps+' × '+d.side+'²',fmt(d.rgb_bytes),fmt(d.glb_bytes),d.psnr?.toFixed(3),d.ssim?.toFixed(5),d.mae?.toFixed(2)].map(v=>'<td>'+(v??'—')+'</td>').join('')+'</tr>';
+    return '<tr>'+[label(i),fmt(d.triangles),fmt(d.vertices),i ? '1 × 64²' : meta.maps,fmt(d.rgb_bytes),fmt(d.glb_bytes),d.psnr?.toFixed(3),d.ssim?.toFixed(5),d.mae?.toFixed(2)].map(v=>'<td>'+(v??'—')+'</td>').join('')+'</tr>';
   }).join('');
   const uv=d=>(100*d.coverage).toFixed(2)+'%';
   $('timing').textContent=`Texel centers cover ${uv(data.high)} of the source atlas and ${uv(data.low)} of the reduced atlas. Mean absolute log₂ area distortion is ${data.high.area_error_bits.toFixed(3)} and ${data.low.area_error_bits.toFixed(3)} respectively. Mesh preparation took ${b.mesh_s.toFixed(2)} s and baking ${b.bake_s.toFixed(2)} s. Median filter times over five runs were ${f.nlm.median_ms.toFixed(1)} ms for conventional and ${f.adaptive.median_ms.toFixed(1)} ms for adaptive NLM (9 × 9 maximum, 11 × 11 search, h = 18).`;
