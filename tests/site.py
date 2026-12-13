@@ -7,7 +7,10 @@ with sync_playwright() as pw:
     p=browser.new_page(viewport=dict(width=1440,height=1050),device_scale_factor=1)
     errors=[]
     p.on('pageerror',lambda exc: errors.append(str(exc)))
-    p.on('console',lambda m: print(m.type,m.text[:160]) if m.type in ['warning','error'] else None)
+    def log(m):
+        if m.type in ('warning','error'): print(m.type,m.text[:160])
+        if m.type=='error': errors.append(m.text[:160])
+    p.on('console',log)
     p.on('response',lambda r: errors.append((r.url,r.status)) if r.status>=400 else None)
     p.goto(base,timeout=90000)
     p.wait_for_timeout(1800)
@@ -78,8 +81,14 @@ with sync_playwright() as pw:
     for link in p.locator('a[download]').all():
         href=link.get_attribute('href')
         with p.expect_download(timeout=60000) as info:link.click()
-        assert info.value.path().read_bytes()==(docs/href).read_bytes(),href
-    print('All download links passed byte comparison')
+        actual=info.value.path().read_bytes()
+        expected=(docs/href).read_bytes()
+        if href.endswith('.json'):
+            # Windows regeneration can write CRLF before Git normalizes to LF.
+            actual=actual.replace(b'\r\n',b'\n')
+            expected=expected.replace(b'\r\n',b'\n')
+        assert actual==expected,href
+    print('All downloads matched (JSON line endings normalized)')
     p.set_viewport_size(dict(width=390,height=844))
     p.evaluate('window.scrollTo(0,0)');p.wait_for_timeout(400)
     p.screenshot(path='../mobile.png',full_page=True)

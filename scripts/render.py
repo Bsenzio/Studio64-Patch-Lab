@@ -107,4 +107,4 @@ if __name__=='__main__':
         for i,v in enumerate(views):
             Image.fromarray(v[:,:,:3]).save(A/f'figures/{name}-{i}.png')
         print(name,{k:v for k,v in rec.items() if k!='views'})
-    (A/'metrics/results.json').write_text(json.dumps(metrics,indent=2))
+    (A/'metrics/results.json').write_text(json.dumps(metrics,indent=2),newline='\n')

@@ -17,4 +17,4 @@ for model in ['low','nlm','adaptive']:
             if fmt=='CI4':
                 p.check_returncode()
                 shutil.copyfile(next(Path(tmp).glob('*.sprite')),dest/(model+'.ci4.sprite'))
-(dest/'sdk.json').write_text(json.dumps(results,indent=2))
+(dest/'sdk.json').write_text(json.dumps(results,indent=2),newline='\n')

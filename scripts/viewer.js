@@ -63,7 +63,10 @@ function mount(el){
     scene.add(g.scene);style(p);
     status.textContent='';
     el.dataset.triangles=mesh.geometry.index.count/3;
-  },e=>{if(e.total)status.textContent=e.loaded===e.total?'Decoding…':'Loading '+Math.round(e.loaded/e.total*100)+'%'},err=>{
+  },e=>{
+    // Decoded fetch bytes can exceed the transfer's compressed Content-Length.
+    status.textContent='Loading · '+(e.loaded/1048576).toFixed(2)+' MiB';
+  },err=>{
     status.textContent='Model unavailable. Reload to retry.';console.error(err);
   });
 }

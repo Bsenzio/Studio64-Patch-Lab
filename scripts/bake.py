@@ -122,4 +122,4 @@ if __name__=='__main__':
     write('low',v,u,n,f)
     info=dict(mesh_s=split-t,bake_s=end-split,occupied64=occupied,charts=int(charts.max()),mean_gap_fraction=gap)
     print(info)
-    (A/'metrics/preparation.json').write_text(json.dumps(info,indent=2))
+    (A/'metrics/preparation.json').write_text(json.dumps(info,indent=2),newline='\n')
