@@ -1,0 +1,86 @@
+[
+  {
+    "case": "seashell",
+    "stage": "input",
+    "triangles": 535010,
+    "seconds": 0.5613963000000126,
+    "sha256": "6487e8af223dd6286324a02b9b7ded6d2a60ee9a0e9cc9eb0d2a281a931793cc"
+  },
+  {
+    "case": "seashell",
+    "stage": "area",
+    "triangles": 224,
+    "seconds": 0.08234260000000404,
+    "sha256": "ffb12ed3f8cd360a0da538ccb57f6fcc3b8820c90050913c215e9b0920174d74"
+  },
+  {
+    "case": "seashell",
+    "stage": "nlm",
+    "triangles": 224,
+    "seconds": 0.05033099999997148,
+    "sha256": "2df0c9604ac5382d3ec45f6fb695298c76704bf0c841cc714a5fdef084d3cbcf"
+  },
+  {
+    "case": "seashell",
+    "stage": "hybrid",
+    "triangles": 224,
+    "seconds": 0.05004950000000008,
+    "sha256": "bd3248eeaa99e464b4b05651ad74f4865d0b71057236f12807feeba4d4ad223c"
+  },
+  {
+    "case": "electrician",
+    "stage": "input",
+    "triangles": 4699,
+    "seconds": 0.13716660000000047,
+    "sha256": "7f9d36dd05e2f7af58c8d91dd529a7fa399dcf739085ae24cce6dd8d2c8e475b"
+  },
+  {
+    "case": "electrician",
+    "stage": "area",
+    "triangles": 224,
+    "seconds": 0.05913190000001123,
+    "sha256": "4ad2070b4e3a672c232d60b093a9ff16962c76d1330debd944bdbe8268b5f676"
+  },
+  {
+    "case": "electrician",
+    "stage": "nlm",
+    "triangles": 224,
+    "seconds": 0.05495050000001811,
+    "sha256": "092afad8ff0aeff7a5f0392cf174f1e7c69d612fe0148c5f57e2f1f7d08cf037"
+  },
+  {
+    "case": "electrician",
+    "stage": "hybrid",
+    "triangles": 224,
+    "seconds": 0.05753659999999172,
+    "sha256": "68b2ce25cf60dd1c627d8e2f8418709f0e95549fc9f087b1b808fca62bb85103"
+  },
+  {
+    "case": "sunscreen",
+    "stage": "input",
+    "triangles": 890278,
+    "seconds": 0.8034870999999839,
+    "sha256": "0439e5e6491c4b8e62b031121b6630e40f54dcbf2810bb4efe3cfe1deeeb2889"
+  },
+  {
+    "case": "sunscreen",
+    "stage": "area",
+    "triangles": 224,
+    "seconds": 0.03680389999999534,
+    "sha256": "9be84ffca5b7f4c8f72539ad71f6c2f670742570114b2cc083e917b42b8b9f26"
+  },
+  {
+    "case": "sunscreen",
+    "stage": "nlm",
+    "triangles": 224,
+    "seconds": 0.049895999999989726,
+    "sha256": "7706b6d9b16b13fc60390032794b8ad07d082f85e065c3c80af667e4a8198aaa"
+  },
+  {
+    "case": "sunscreen",
+    "stage": "hybrid",
+    "triangles": 224,
+    "seconds": 0.052765699999952176,
+    "sha256": "89cd7f4d0651ba36f31573ca9cea42d2e1b818f663aba409e289ced08d7bf1f5"
+  }
+]

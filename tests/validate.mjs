@@ -2,7 +2,7 @@ import {readFileSync,readdirSync} from 'node:fs';
 import validator from 'gltf-validator';
 import assert from 'node:assert/strict';
 import {filter,samples} from '../docs/js/nlm.mjs';
-for(const dir of ['docs/','docs/electrician/','docs/sunscreen/']) for(const name of ['high','low','nlm','adaptive','repaired',...readdirSync(dir+'assets/models').filter(n=>n.startsWith('w21-')).map(n=>n.slice(0,-4))]){
+for(const dir of ['docs/','docs/electrician/','docs/sunscreen/']) for(const name of ['high','low','nlm','adaptive','repaired',...readdirSync(dir+'assets/models/neural').map(n=>'neural/'+n.slice(0,-4)),...readdirSync(dir+'assets/models').filter(n=>n.startsWith('w21-')).map(n=>n.slice(0,-4))]){
   if(name==='repaired' && dir!=='docs/electrician/')continue;
   const report=await validator.validateBytes(new Uint8Array(readFileSync(dir+'assets/models/'+name+'.glb')));
   console.log(dir,name,report.issues.numErrors,'errors',report.issues.numWarnings,'warnings',report.issues.messages.filter(m=>m.severity<2).map(m=>m.code));

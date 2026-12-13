@@ -1,0 +1,9 @@
+{
+  "cpu": "AMD Ryzen 5 PRO 2400GE",
+  "torch": "2.15.0+cpu",
+  "python": "3.11.9",
+  "numba": "0.68.1",
+  "numpy": "2.4.6",
+  "threads": 1,
+  "peak_benchmark_bytes": 482885632
+}

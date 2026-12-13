@@ -53,7 +53,7 @@ function mount(el){
     draw(p);
   }).observe(el);
   const status=el.querySelector('output');
-  loader.load('assets/models/'+el.id+'.glb',g=>{
+  loader.load(el.dataset.src || 'assets/models/'+el.id+'.glb',g=>{
     g.scene.scale.setScalar(Number(document.body.dataset.scale||1));
     const mesh=g.scene.children[0];
     p.mesh=mesh;

@@ -31,7 +31,7 @@ def page(num,section):
     text(380,36,section,9,'Courier-Bold',teal)
     rect(44,50,507,.7,'#b6c9c9');rect(44,790,507,.7,'#b6c9c9')
     text(44,810,'RetroArcDo   /   Technical note 01     •     December 2026',9,'Helvetica',gray)
-    text(494,810,'0%d   /   08'%num,9,'Courier-Bold',teal)
+    text(494,810,'%02d   /   12'%num,9,'Courier-Bold',teal)
 def strip(y,paths,labels):
     w=(507-9*(len(paths)-1))/len(paths)
     for i,(file,label) in enumerate(zip(paths,labels)):
@@ -50,7 +50,7 @@ title(122,'Reconstruction for Low-Polygon',26)
 title(153,'Texture Remapping',26)
 text(44,178,'Three matched trials with a shell, an electrician and a sunscreen bottle',13,'Helvetica',teal)
 title(215,'Abstract',14)
-para(236,'We compare unfiltered reprojection, conventional Non-Local Means (NLM) and a geometry-guided filter at 224 triangles and 64 × 64 texels. Plain reprojection leads on mean PSNR, SSIM and foreground error for all three objects. Pages 1 to 6 report the original 11 × 11 search. Pages 7 and 8 test a 21 × 21 window. Among conventional filters, 3 × 3 patches lead on the shell and electrician, while 9 × 9 patches lead on the sunscreen bottle.')
+para(236,'We test texture reconstruction at 224 triangles on a shell, an electrician and a sunscreen bottle. The area bake led both original NLM filters at 64². Pages 7 and 8 vary patch width. Pages 9 to 12 follow the Asset Workshop import and test four trained methods at 64² and 32². The hybrid runs faster than the 21 × 21 NLM filters on our CPU. Its quality does not justify a default switch from the area bake.')
 strip(318,['figures/high-0','figures/low-0'],['A   Original mesh and base color','B   New mesh and reprojected base color'])
 caption(604,'Figure 1. Front view at identical scale. Thin bands fade and the outline becomes angular. A filter on the new atlas cannot move the silhouette or undo a wrong surface match.')
 title(662,'1   /   Engineering problem',16)
@@ -190,9 +190,95 @@ caption(466,'Table 5. Width is the side length in texels or the adaptive cap. Fi
 title(522,'12   /   What geometry contributed',15)
 para(544,'Geometry weights raised mean PSNR over conventional NLM in all 12 matched settings. At width 9, letting patches shrink added 0.0136 dB for the shell and 0.0675 dB for the electrician relative to fixed geometry weights. It cost 0.0052 dB on the bottle. There, fixed guided 9 × 9 came within 0.0026 dB of plain reprojection.',10.7,14)
 para(620,'At the 9 × 9 cap, the electrician used 3 × 3 patches on 1,466 of 1,874 covered texels. The shell used them on 264 of 1,993. This difference helps explain why a common cap can produce very different workloads. The views are correlated. These three examples cannot establish a universal patch size or a statistically reliable advantage.',10.7,14)
-para(697,'The next test should vary strength on separate validation objects and measure the effect of filtering before reduction. The present study only changes a postfilter after texture detail has already been lost.',10.7,14)
+para(697,'This width study changes a postfilter after texture detail has already been lost. The extension tests filtering order and learned alternatives. The companion report includes a strength sweep.',10.7,14)
 for i,kind in enumerate(['means','views']):
     x=44+i*200
     text(x,766,['Download all means (CSV)','Download all views (CSV)'][i],10,'Helvetica-Bold',teal)
     c.linkURL(url+'paper/window21-'+kind+'.csv',(x,H-771,x+175,H-753))
+lab=ROOT/'docs/neural'
+def load(name):return json.loads((lab/(name+'.json')).read_text())
+records=load('results')
+train=load('training')
+times=load('interleaved')
+imports=load('workshop/imports')
+cases=list(HASHES)
+tags=['Shell','Electrician','Sunscreen']
+def assets(case):return ROOT/'docs'/('' if case==cases[0] else case)/'assets'
+def find(data,k,m,n=64):
+    return next(r for r in data if r['case']==k and r['key']==m and r['n']==n)
+def avg(m,metric='psnr',n=64):
+    return np.mean([find(times if metric=='ms' else records,k,m,n)[metric] for k in cases])
+def linkline(y,items):
+    for i,(name,target) in enumerate(items):
+        x=44+i*172
+        text(x,y,name,9.7,'Helvetica-Bold',teal)
+        c.linkURL(target,(x,H-y-4,x+162,H-y+10))
+c.showPage()
+page(9,'09   /   IMPORT WORKFLOW')
+title(86,'What changes during asset import?',22)
+para(112,'We want an artist importing a dataset into Asset Workshop to see what survives a triangle and texture budget before accepting a new asset. We tested that workflow in a disposable Studio64G project. Each source was imported intact. External scripts reduced the mesh, rebuilt UVs and baked color. We then imported three linked versions for review.',10.7,14)
+for i,(key,label) in enumerate(zip(['input','area','nlm','hybrid'],['Source GLB    /    535,010 tris','M0    /    224 tris, area bake','M2    /    adaptive NLM','M6    /    trained hybrid'])):
+    x,y=44+(i%2)*258,182+(i//2)*180
+    name=f'seashell-{key}.png'
+    c.drawImage(str(lab/'workshop'/name),x,H-y-148,249,148,preserveAspectRatio=True)
+    c.linkURL(url+'neural/workshop/'+name,(x,H-y-148,x+249,H-y))
+    text(x,y+162,label,9.2,'Helvetica-Bold',teal)
+caption(545,'Figure 8. Native Workshop captures. Click to enlarge. The settings panel retains its default target of 80. The loaded GLB count below the viewer shows the actual mesh. The lab applies the methods outside Workshop.')
+body=[]
+for case,label in zip(cases,tags):
+    r=next(x for x in imports if x['case']==case and x['stage']=='input')
+    b=json.loads((assets(case)/'metrics/preparation.json').read_text())
+    body.append([label,f"{r['triangles']:,}",'224',f"{1-224/r['triangles']:.2%}",f"{r['seconds']:.3f}",f"{b['mesh_s']:.3f}",f"{b['bake_s']:.3f}"])
+table(589,['Source','Input tris','Output','Removed','Import s','Mesh + UV s','Bake s'],body,[51,137,209,265,340,406,495],20)
+caption(690,'Table 6. Each new import time includes reading, inspection and saving once. It excludes UI refresh. Mesh repair, simplification and UV packing times come from the original preparation runs. Baking includes projection and atlas reduction. These separate observations cannot establish an end-to-end speedup.')
+linkline(766,[('All 12 captures',url+'neural/#workshop'),('Import records',url+'neural/workshop/imports.json'),('Before and after',url+'neural/')])
+c.showPage()
+page(10,'10   /   LEARNED FILTERS')
+title(86,'Can a learned correction travel between objects?',20)
+para(115,'We held out one original object at a time. For the shell test, the electrician provided training views and the bottle selected the checkpoint. The other folds rotate those roles. Each run uses a single training object. No simplified mesh or view of the test asset enters that run. These are transfer probes with three sources.',10.7,14)
+title(197,'13   /   From patches to learned weights',15)
+para(221,'M0 is the area bake. M1 averages compatible color patches using exp(-D / h²), normalized across valid centers. M2 adds normal, bend, stretch, projection gap and gradient penalties and shrinks the patch in complex regions. Both use a 21 × 21 search and h = 18/255. M1 uses width 3. M2 caps width at 9. Its gradient term extends the earlier study.',10.7,14)
+para(299,'M3 learns a shared, island-bounded 3 × 3 convolution and a pointwise residual. M4 learns queries, keys and values on the same atlas. Each covered texel attends to keys pooled by island within an 8 × 8 grid. The logits are QK-transpose divided by the square root of 8. M5 adds a geometry embedding and subtracts geometric distance before softmax. A hard mask blocks other charts. M6 adds the local convolution to M5.',10.7,14)
+A=assets('seashell')
+strip(393,['textures/neural/'+p+'-64' for p in ['patch','heat4','heat5','heat6']],['M2   Patch width','M4   Global','M5   Masked','M6   Hybrid'])
+r=find(records,cases[0],'m4')
+caption(542,f"Figure 9. Shell atlas. White marks larger patches or greater attention. For query {tuple(r['query'])}, we split each pooled key weight equally over its members and scale each map to its peak. Across queries M4 sends {r['cross']:.1%} of its weight to other charts. M5 and M6 send zero by construction. This excludes valid seams too.")
+title(623,'14   /   Train on the rendered appearance',15)
+para(648,'Each seed uses 60 Adam updates at 0.008. We sample 3,072 common foreground pixels per update from eight fixed views and differentiate through bilinear texture sampling and diffuse light. The loss combines squared RGB error, 0.05 times absolute error and 0.02 times squared residual magnitude. Validation runs every five steps. We report seed 64 and repeat with 2026. Each 64² checkpoint also runs at 32² without retraining.',10.6,14)
+linkline(765,[('Training curves',url+'neural/training.json'),('Raw attention maps',url+'neural/#atlas'),('Weights and code','https://github.com/Bsenzio/Studio64-Patch-Lab/tree/main/research')])
+c.showPage()
+page(11,'11   /   COMPUTE COST')
+title(85,'What does a faster filter save?',23)
+para(114,'We timed a warm, single-thread CPU pass on a Ryzen 5 PRO 2400GE. Each object and resolution had 21 shuffled rounds. The measurement starts with the shared reduced field in RAM and ends with padded RGB8. It includes feature preparation. File I/O, loading weights, compilation and scoring are separate.',10.8,14)
+methods=['Area bake','NLM','Adaptive','CNN','Attention','Geo attention','Hybrid']
+body=[]
+for j,label in enumerate(methods):
+    v=[r for r in train if r['m']==j]
+    body.append([f'M{j}   '+label,*[f"{find(times,k,'m'+str(j))['ms']:.3f}" for k in cases],f"{avg('m'+str(j),'ms',32):.3f}",str(v[0]['parameters']) if v else '-',f"{np.mean([x['seconds'] for x in v]):.3f}" if v else '-'])
+table(186,['Method','Shell','Electrician','Bottle','32² avg','Weights','Train s'],body,[51,167,227,305,365,431,494],21)
+caption(374,'Table 7. Median milliseconds per 64² texture and the average of three 32² medians. The weights column counts trainable parameters. Training seconds average six single-object runs per architecture, including validation and checkpoint writes. M0 just packs the existing field. The earlier JavaScript timings use a different runtime.')
+title(452,'15   /   Training and reuse',15)
+hybrid=np.mean([r['seconds'] for r in train if r['m']==6])
+saving=avg('m1','ms')-avg('m6','ms')
+para(478,f"At 64² the mean of the three object medians was {avg('m6','ms'):.2f} ms for M6, {avg('m1','ms'):.2f} ms for M1 and {avg('m2','ms'):.2f} ms for M2. That gives M6 a {avg('m1','ms')/avg('m6','ms'):.2f}× filter speed ratio against M1. At those rates a {hybrid:.2f} s training run would take about {int(np.ceil(1000*hybrid/saving))} similar conversions to recover. This estimate assumes reuse of one checkpoint and equal utility. M0 remains faster.",10.7,14)
+para(564,f"The shell saves {(find(times,'seashell','m1')['ms']-find(times,'seashell','m6')['ms']):.1f} ms in this comparison. Preparing that mesh and its UVs took 21.88 seconds. For bulk import, measure geometry preparation first. In a separate paired order test, M1 filtering at 256² and then reducing took {np.mean([find(records,k,'pre256')['ms'] for k in cases]):.0f} ms on average, compared with {np.mean([find(records,k,'post64')['ms'] for k in cases]):.0f} ms for reduction followed by filtering.",10.7,14)
+title(651,'16   /   Console budget',15)
+para(673,'The 64² RGB8 comparison uses 12,288 bytes. Studio64G SDK conversion reports 4,096 bytes of TMEM for CI4 with palette reservation. CI8 needs 6,144 bytes and RGBA16 needs 8,192. Both require tiling at this size. All three fit at 32². We verified sprite conversion only. No network runs on the target and no console frame time was measured.',10.6,14)
+linkline(765,[('Timing samples',url+'neural/interleaved.json'),('SDK conversions',url+'neural/sdk.json'),('Matched views',url+'neural/angles.csv')])
+c.showPage()
+page(12,'12   /   TRANSFER TEST')
+title(86,'What survives the reduction?',23)
+para(115,'Each row gives eight-view PSNR for each held-out source at 64² and equally weighted quality means. LPIPS v0.1 uses SqueezeNet. Foreground MAE and interior gradient error use 8-bit units. The last column applies the same weights at 32². Geometry is constant across all seven methods within an object.',10.7,14)
+body=[]
+for j,label in enumerate(methods):
+    m=f'm{j}'
+    body.append([f'M{j}  '+label,*[f"{find(records,k,m)['psnr']:.4f}" for k in cases],f"{avg(m,'ssim'):.5f}",f"{avg(m,'lpips'):.5f}",f"{avg(m,'mae'):.3f}",f"{avg(m,'edge_mae'):.3f}",f"{avg(m,'psnr',32):.3f}"])
+table(183,['Method','Shell','Worker','Bottle','SSIM','LPIPS','MAE','Grad.','32² dB'],body,[50,146,198,251,300,354,405,458,505],20)
+caption(362,'Table 8. Higher PSNR and SSIM are better. Lower LPIPS, MAE and gradient errors are better. Full-frame scores include background. Views are correlated. Treat small differences as descriptive.')
+strip(401,['neural/m0-64-0','neural/m1-64-0','neural/m5-64-0','neural/m6-64-0'],['M0   Bake','M1   NLM','M5   Geo attention','M6   Hybrid'])
+d=[find(records,k,'m6')['psnr']-find(records,k,'m0')['psnr'] for k in cases]
+caption(549,'Figure 10. Shell, front view. At this scale, the neural variants remain visually close to the area bake. The matched slider and 8× differences in the lab expose smaller changes.')
+para(596,f"M6 changed PSNR versus M0 by {d[0]:+.4f}, {d[1]:+.4f} and {d[2]:+.4f} dB for the shell, electrician and bottle. Across objects M6 changed LPIPS by {avg('m6','lpips')-avg('m0','lpips'):+.5f}. The second seed changed mean hybrid PSNR by {avg('m6b')-avg('m6'):+.4f} dB. M5 led M0 by only {avg('m5')-avg('m0'):.4f} dB on seed 64 and fell behind on seed 2026. Keep the area bake as the initial preview.",10.6,14)
+para(681,'Prior work already connects geometry and rendered appearance. See Wang et al. (CVPR 2018) on non-local networks, Vaswani et al. (NeurIPS 2017) on attention and Pentapati et al. (arXiv 2311.16581) on GeoScaler. Our comparison fixes both topology and atlas after simplification. We make no priority claim.',10.2,13)
+linkline(765,[('Open laboratory',url+'neural/'),('All measurements',url+'neural/summary.csv'),('Report and references','https://github.com/Bsenzio/Studio64-Patch-Lab/blob/main/research/NEURAL.md')])
 c.save()

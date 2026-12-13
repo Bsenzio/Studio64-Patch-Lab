@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neural Texture Reconstruction Laboratory · Studio64 Patch Lab</title>
+<link rel="icon" href="../mark.svg"><link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="lab.css"><script type="module" src="lab.js"></script></head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="../"><img src="../mark.svg" width="32" alt="">Studio64 <span>Patch Lab</span></a>
+<nav><a href="#compare">Before &amp; after</a><a href="#models3d">3D</a><a href="#atlas">Maps</a><a href="#workshop">Workshop</a><a href="#data">Data</a></nav>
+<a class="repo" href="../paper/Studio64_short_paper.pdf">Paper ↗</a></div></header>
+<main class="wrap">
+<section id="compare" class="block">
+<div class="lead">
+<div><div class="kicker"><b></b> Study 03 &nbsp; / &nbsp; Offline reconstruction</div>
+<h1>Neural Texture<br><span>Reconstruction</span><br>Laboratory</h1>
+<p id="intro">Compare one source mesh with seven reconstructions at a fixed budget. Each uses the same 224 triangles, UVs and lighting.</p>
+<div class="row" id="cases"></div>
+<div class="row" id="sizes"></div>
+<div class="row"><a href="#models3d" class="btn primary">Inspect all eight meshes ↓</a><a id="back" href="../">NLM lab ↗</a></div></div>
+<div class="panel">
+<div id="split"><img id="right" alt="After"><img id="left" alt="Before"><i></i>
+<input type="range" id="slide" aria-label="Reveal left image" min="0" max="100" value="50"></div>
+<div class="chooser"><select id="before" aria-label="Before"></select><select id="after" aria-label="After"></select><select id="yaw" aria-label="Angle"></select></div>
+</div></div>
+</section>
+<section id="models3d" class="block">
+<div class="heading"><h2>One mesh budget, seven methods</h2><div class="row">
+<select id="mode" aria-label="Material"><option>Base color + light</option><option>Wireframe</option><option>Clay</option><option>GLB material</option></select>
+<select id="filter" aria-label="Sampling"><option>Linear</option><option>Nearest</option></select>
+<button id="sync" aria-pressed="true">Sync</button><button id="reset">Reset</button></div></div>
+<p>Drag to orbit and scroll to zoom. The cameras move together when Sync is on. The slider above uses the scored renders. These interactive views use browser lighting.</p>
+<div class="grid" id="cards"></div>
+<p>Sprite downloads use the Studio64G SDK. At 64 × 64, CI4 consumes the full 4 KiB TMEM budget including palette reservation. CI8 and RGBA16 require tiling. All three fit at 32 × 32. The site renders RGB8 GLBs and supplies SDK files separately. <a href="sdk.json">SDK records ↗</a></p>
+</section>
+<section id="data" class="block"><h2>How much time does each method add?</h2>
+<p id="timing"></p><div id="table" class="tablebox"></div>
+<p>Each row averages eight 512 × 512 views. Higher PSNR and SSIM indicate closer matches. Lower LPIPS, foreground MAE, gradient error and seam jumps are preferable. A small seam jump can also indicate blur. Times are medians of 21 randomly interleaved warm CPU runs per asset, including feature preparation, padding and RGB8 conversion. M0 only packs the shared bake. Labels M3–M6 use seed 64 and a checkpoint selected on a separate model.</p>
+<div class="row"><a href="primary.csv">Primary results ↓</a><a href="summary.csv">All trials · sequential timing ↓</a><a href="angles.csv">Per angle ↓</a><a href="lpips.csv">Perceptual scores ↓</a><a href="interleaved.json">Raw times ↓</a><a href="training.json">Training log ↓</a><a href="https://github.com/Bsenzio/Studio64-Patch-Lab/tree/main/research/weights">Weights ↗</a></div>
+</section>
+<section id="atlas" class="block"><div class="heading"><h2>Inside the UV atlas</h2><select id="mapmode" aria-label="Atlas layer"><option>Base color</option><option>Absolute difference ×8 vs M0</option><option>CI4 preview · 64²</option><option>CI8 preview · 64²</option><option>RGBA16 preview · 64²</option></select></div>
+<p>Open any image at its native resolution. The first tile shows the original base color. Only the seven reduced atlases share UV coordinates. Format previews simulate color loss in RGB files.</p>
+<div class="grid" id="maps"></div>
+<h2>Geometry and attention</h2>
+<p id="heat"></p><div class="grid" id="guides"></div>
+</section>
+<section id="workshop" class="block"><h2>From Asset Workshop to 224 triangles</h2>
+<p id="import"></p><div class="grid two" id="photos"></div>
+<p>These are native Studio64G captures in a disposable project. We used the Workshop importer, reduced the mesh with the external lab scripts, then reimported the GLBs as linked variants. The 80 in the Workshop options is its unused default. Read the measured triangle count below the viewer. The app does not run these networks.</p>
+<a href="workshop/imports.json">Import records and file hashes ↓</a></section>
+<section class="block"><h2>How to read this experiment</h2>
+<p>All seven conversions run offline. M1 uses a 3 × 3 color patch, M2 adapts from 3 to 9 and adds geometric and gradient costs. M3 learns a local correction. M4 learns global pooled attention, M5 restricts it by geometry and M6 also learns local features. Each checkpoint sees a separate object for training, validation and testing. Only three assets were available. No browser or console inference, hardware validation or graph network is claimed.</p>
+<div class="row"><a href="../paper/Studio64_short_paper.pdf">Read the short paper ↗</a><a href="https://github.com/Bsenzio/Studio64-Patch-Lab/blob/main/research/NEURAL.md">Engineering report &amp; literature ↗</a><a href="https://github.com/Bsenzio/Studio64-Patch-Lab">Source ↗</a></div></section>
+</main></body></html>

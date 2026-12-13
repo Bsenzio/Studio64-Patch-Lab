@@ -6,6 +6,14 @@
 
 [Seashell](https://bsenzio.github.io/Studio64-Patch-Lab/) · [Electrician](https://bsenzio.github.io/Studio64-Patch-Lab/electrician/) · [Surreal sunscreen](https://bsenzio.github.io/Studio64-Patch-Lab/sunscreen/) · [Combined measurements](docs/paper/comparison.csv)
 
+## Neural Texture Reconstruction Laboratory
+
+[Compare seven methods](https://bsenzio.github.io/Studio64-Patch-Lab/neural/) · [Engineering report and literature](research/NEURAL.md) · [Training](scripts/neural.py) · [Checkpoints](research/weights) · [Full results](docs/neural/summary.csv) · [Shuffled CPU trials](docs/neural/interleaved.json)
+
+The third study adds four trained alternatives, 32² and 64² models, native Asset Workshop captures, SDK conversions and paired timing and quality measurements. The original two studies follow.
+
+## Original comparison
+
 Each object has one 224-triangle mesh, three 64 × 64 RGB8 base colors and eight matched camera angles. Plain reprojection led the mean PSNR, SSIM and foreground MAE on each object. Adaptive NLM scored between plain reprojection and conventional NLM on average. These are three trials with a single parameter setting. Compare methods within each row because framing, geometry and background coverage differ across objects.
 
 | Trial | Source triangles | Export vertices A → B | PSNR plain | PSNR NLM | PSNR adaptive | Adaptive minus plain SSIM |

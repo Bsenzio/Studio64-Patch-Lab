@@ -6,4 +6,6 @@
 *.sprite binary
 *.woff2 binary
 *.bin binary
+*.pt binary
+*.npy binary
 docs/vendor/viewer.js -diff

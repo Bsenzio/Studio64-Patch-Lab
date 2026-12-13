@@ -39,7 +39,7 @@ for n in [32,64,128,256]:
 for p in A.rglob('*.png'):
     with Image.open(p) as im: im.verify()
 pdf=PdfReader(ROOT/'docs/paper/Studio64_short_paper.pdf')
-assert len(pdf.pages)==8 and 'Preliminary results' in pdf.pages[2].extract_text()
+assert len(pdf.pages)==12 and 'Preliminary results' in pdf.pages[2].extract_text()
 assert 'Electrician' in pdf.pages[4].extract_text() and 'sunscreen' in pdf.pages[5].extract_text()
 assert 'Patch width' in pdf.pages[6].extract_text() and 'Geometry' in pdf.pages[7].extract_text()
 print('Source, shared attributes, memory, scores, fields, PNGs, sprites and paper passed.')
