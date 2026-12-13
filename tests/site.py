@@ -1,0 +1,89 @@
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+import sys
+base=sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:8364/'
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(channel='chrome',headless=True,args=['--enable-unsafe-swiftshader'])
+    p=browser.new_page(viewport=dict(width=1440,height=1050),device_scale_factor=1)
+    errors=[]
+    p.on('pageerror',lambda exc: errors.append(str(exc)))
+    p.on('console',lambda m: print(m.type,m.text[:160]) if m.type in ['warning','error'] else None)
+    p.on('response',lambda r: errors.append((r.url,r.status)) if r.status>=400 else None)
+    p.goto(base,timeout=90000)
+    p.wait_for_timeout(1800)
+    print(p.locator('#status').inner_text(),p.locator('.stage').all_inner_texts(),errors)
+    p.screenshot(path='../desktop.png')
+    p.wait_for_selector('.stage[data-triangles="535010"]',timeout=90000)
+    p.wait_for_function("document.querySelectorAll('.stage[data-triangles=\"224\"]').length===3")
+    p.wait_for_function("document.querySelectorAll('#sim canvas').length==6")
+    p.screenshot(path='../desktop.png')
+    if 'preview' in sys.argv:sys.exit()
+    import io,hashlib
+    from PIL import Image
+    import numpy as np
+    from urllib.parse import urljoin
+    docs=Path('docs')
+    def ready():
+        p.wait_for_function("!document.querySelector('#run').textContent.includes('Cancel')",timeout=90000)
+    def check_pixels(names):
+        data=p.locator('#sim canvas').evaluate_all("cs=>cs.slice(1).map(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data))")
+        arrays=[np.array(x).reshape(-1,4)[:,:3] for x in data]
+        for k,name in enumerate(names):
+            val,diff=arrays[2*k+1:2*k+3]
+            assert np.array_equal(diff,np.minimum(255,8*abs(arrays[0]-val)))
+            assert np.any(diff)
+            if name:
+                assert np.array_equal(val,np.array(Image.open(docs/f'assets/textures/{name}.png')).reshape(-1,3))
+    ready();check_pixels(['nlm','adaptive'])
+    print('Published textures and absolute differences match')
+    def snap(name):
+        return p.locator('#'+name+' canvas').screenshot()
+    def drag(button='left'):
+        r=p.locator('#low canvas').bounding_box()
+        x,y=r['x']+.5*r['width'],r['y']+.5*r['height']
+        p.mouse.move(x,y);p.mouse.down(button=button);p.mouse.move(x+48,y+25,steps=3);p.mouse.up(button=button)
+    x,y=snap('low'),snap('adaptive')
+    drag()
+    a,b=snap('low'),snap('adaptive')
+    assert x!=a and y!=b
+    p.mouse.wheel(0,-100);p.wait_for_timeout(450)
+    assert a!=snap('low')
+    p.click('#sync');before=snap('adaptive');start=snap('low');drag('right')
+    assert before==snap('adaptive') and start!=snap('low')
+    p.click('#sync');p.click('#reset')
+    assert x==snap('low')
+    for mode in ['Wireframe','Geometry','GLB materials','Textured']:
+        p.select_option('#mode',label=mode)
+        if mode!='Textured':assert snap('low')!=x
+    p.select_option('#filter',label='Nearest');assert snap('low')!=x
+    print('Camera sync, rotate, zoom, independent pan, reset, modes and filtering passed')
+    for tab in p.locator('#tabs button').all():
+        tab.click()
+        p.wait_for_function("Array.from(document.querySelectorAll('#maps img')).every(i=>i.naturalWidth>0)")
+        p.click('#plus');p.click('#pixel');p.click('#fit')
+    for k in range(8):
+        p.select_option('#angle',str(k))
+        p.wait_for_function("Array.from(document.querySelectorAll('#views img')).every(i=>i.naturalWidth>0)")
+    for n in ['32','128','256']:
+        p.select_option('#res',n);p.select_option('#patch','3');p.select_option('#search','7')
+        p.click('#run');ready()
+        assert p.locator('#sim canvas').count()==6
+    p.select_option('#res','32')
+    p.set_input_files('#upload','docs/assets/textures/low.png')
+    p.wait_for_function("document.querySelector('#methodChoice').disabled")
+    ready();check_pixels([None])
+    p.click('#shell');ready()
+    print('All UV tabs, renders, resolutions and image upload passed')
+    p.click('#about');p.click('button.close')
+    for link in p.locator('a[download]').all():
+        href=link.get_attribute('href')
+        with p.expect_download(timeout=60000) as info:link.click()
+        assert info.value.path().read_bytes()==(docs/href).read_bytes(),href
+    print('All download links passed byte comparison')
+    p.set_viewport_size(dict(width=390,height=844))
+    p.evaluate('window.scrollTo(0,0)');p.wait_for_timeout(400)
+    p.screenshot(path='../mobile.png',full_page=True)
+    assert p.evaluate("document.documentElement.scrollWidth<=innerWidth")
+    assert not errors,errors
+    print('No page errors or HTTP failures')
+    browser.close()

@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.pdf binary
+*.png binary
+*.glb binary
+*.webp binary
+*.sprite binary
+*.woff2 binary
+*.bin binary
+docs/vendor/viewer.js -diff

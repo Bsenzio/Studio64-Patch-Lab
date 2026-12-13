@@ -1,0 +1,12 @@
+numpy==2.4.6
+scipy==1.17.1
+pillow==12.3.0
+scikit-image==0.26.0
+libigl==2.6.3
+pymeshlab==2025.7.post1
+xatlas==0.0.11
+moderngl==5.13.0
+glcontext==3.2.0
+reportlab==5.1.0
+pypdf==7.3.1
+playwright==1.65.3
